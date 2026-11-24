@@ -323,7 +323,7 @@ RunService.Heartbeat:Connect(function(dt)
 		if dread and now>c.off and math.random()<dt*(if pursuing then 2.4 else .7) then
 			c.off=now+.05+math.random()*(if pursuing then .6 else .25)
 		end
-		local lit=not dread or now>c.off
+		local lit=(not dread or now>c.off) and now>(trainZone:GetAttribute("BlackoutUntil") or 0)
 		c.light.Enabled=lit
 		c.part.Material=if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
