@@ -222,9 +222,47 @@ local function sound(id, speed, volume)
 	Debris:AddItem(s, 5)
 	return s
 end
-local drone = create("Sound", SoundService, {Name = "Low drone", SoundId = "rbxasset://sounds/action_falling.ogg", Looped = true, Volume = 0, PlaybackSpeed = .32})
-drone:Play()
-create("DistortionSoundEffect", drone, {Level = .35})
+-- Licensed sounds picked from the Creator Store arrive in ReplicatedStorage.SoundBank.
+-- Each call names a sound in the bank and gives the built-in fallback used when it is missing.
+local soundBank = RS:WaitForChild("SoundBank", 8)
+local function banked(name)
+	return soundBank and soundBank:FindFirstChild(name)
+end
+local function sfx(name, volume, speed, fallbackId, fallbackSpeed)
+	local src = banked(name)
+	if src then
+		local s = src:Clone()
+		s.Volume = volume
+		s.PlaybackSpeed = speed or 1
+		s.Parent = SoundService
+		s:Play()
+		Debris:AddItem(s, math.max(6, (src:GetAttribute("Duration") or 5) + 1))
+		return s
+	end
+	return sound(fallbackId, fallbackSpeed or 1, volume)
+end
+local function loop(name, fallbackId, fallbackSpeed)
+	local src = banked(name)
+	local s = if src then src:Clone() else create("Sound", nil, {SoundId = fallbackId, PlaybackSpeed = fallbackSpeed or 1})
+	s.Name = name
+	s.Looped = true
+	s.Volume = 0
+	s.Parent = SoundService
+	s:Play()
+	return s
+end
+local drone = loop("Drone", "rbxasset://sounds/action_falling.ogg", .32)
+if not banked("Drone") then create("DistortionSoundEffect", drone, {Level = .35}) end
+-- Chapter beds crossfade; the chase track swells only while it is hunting you.
+local beds = {
+	[0] = loop("AmbStation", "rbxasset://sounds/action_falling.ogg", .5),
+	[1] = loop("AmbVillage", "rbxasset://sounds/action_falling.ogg", .45),
+	[2] = loop("AmbSchool", "rbxasset://sounds/action_falling.ogg", .3),
+	[3] = loop("AmbTrain", "rbxasset://sounds/action_falling.ogg", .25),
+}
+if not banked("AmbStation") and banked("AmbVillage") then beds[0]:Destroy() beds[0] = loop("AmbVillage", "", 1) end
+local bedLevel = {[0] = .35, [1] = .45, [2] = .4, [3] = .45}
+local chaseTrack = banked("Chase") and loop("Chase", "", 1)
 
 -- State -----------------------------------------------------------------
 local chapter, finished = 0, false
@@ -240,8 +278,8 @@ local function jumpscare()
 	local source = echoModel or workspace:FindFirstChild("The Echo")
 	local face = source and source:Clone()
 	local cam = workspace.CurrentCamera
-	sound("rbxasset://sounds/uuhhh.mp3", .42, 1)
-	sound("rbxasset://sounds/action_jump_land.mp3", .3, 1)
+	sfx("Scream", 1, 1, "rbxasset://sounds/uuhhh.mp3", .42)
+	sfx("Stinger", .9, 1, "rbxasset://sounds/action_jump_land.mp3", .3)
 	flash.BackgroundColor3 = hex("3A0705")
 	flash.BackgroundTransparency = .55
 	local started = os.clock()
@@ -318,7 +356,7 @@ local function glimpse(pos, duration, rise)
 		if toward.Magnitude < .1 then toward = Vector3.new(0, 0, 1) end
 		body:PivotTo(CFrame.lookAt(at, at + toward.Unit) * CFrame.Angles(0, 0, .14 + math.sin(t * 11) * .04))
 	end)
-	sound("rbxasset://sounds/uuhhh.mp3", .3, .6)
+	sfx("Stinger", .7, 1, "rbxasset://sounds/uuhhh.mp3", .3)
 	task.delay(duration, function()
 		RunService:UnbindFromRenderStep("EchoGlimpse")
 		body:Destroy()
@@ -363,6 +401,19 @@ task.spawn(function()
 	local station = workspace:WaitForChild("Station", 10)
 	local booth = station and station:FindFirstChild("Telephone")
 	if not booth then return end
+	local phone = banked("Phone")
+	if phone then
+		local ring = phone:Clone()
+		ring.Looped = true
+		ring.Volume = .6
+		ring.RollOffMinDistance = 4
+		ring.RollOffMaxDistance = 45
+		ring.Parent = booth
+		while true do
+			if chapter == 0 and not ring.IsPlaying then ring:Play() elseif chapter ~= 0 and ring.IsPlaying then ring:Stop() end
+			task.wait(1)
+		end
+	end
 	local ring = create("Sound", booth, {Name = "Ringing", SoundId = "rbxasset://sounds/electronicpingshort.wav", Volume = .55, PlaybackSpeed = 1.6, RollOffMinDistance = 4, RollOffMaxDistance = 45})
 	while true do
 		if chapter == 0 then
@@ -391,7 +442,9 @@ local function whisper(text, hold, tint)
 	end)
 end
 local function intercom(text, hold)
-	for i = 1, 2 do task.delay((i - 1) * .32, function() sound("rbxasset://sounds/electronicpingshort.wav", if i == 1 then .9 else .72, .45) end) end
+	if banked("Chime") then sfx("Chime", .6, 1, "", 1) else
+		for i = 1, 2 do task.delay((i - 1) * .32, function() sound("rbxasset://sounds/electronicpingshort.wav", if i == 1 then .9 else .72, .45) end) end
+	end
 	task.delay(.8, function() whisper("[Intercom]  " .. text, hold or 4, "D8C79A") end)
 end
 
@@ -434,7 +487,9 @@ local function chalkboard(text)
 	chalk.Text = text
 	chalk.TextTransparency = 1
 	tween(chalk, 2.6, {TextTransparency = .08})
-	for i = 0, 7 do task.delay(i * .3, function() sound("rbxasset://sounds/action_jump_land.mp3", 2.4 + math.random() * .6, .08) end) end
+	if banked("Chalk") then sfx("Chalk", .7, 1, "", 1) else
+		for i = 0, 7 do task.delay(i * .3, function() sound("rbxasset://sounds/action_jump_land.mp3", 2.4 + math.random() * .6, .08) end) end
+	end
 end
 
 -- State for the proximity-driven scares.
@@ -489,7 +544,7 @@ task.spawn(function()
 		task.wait(20 + math.random() * 16)
 		if chapter == 2 and not finished and step < 4 then
 			whisper(names[math.random(#names)], 2.4, "BFC7C4")
-			sound("rbxasset://sounds/uuhhh.mp3", .75, .12)
+			sfx("Whisper", .35, 1, "rbxasset://sounds/uuhhh.mp3", .75)
 		end
 	end
 end)
@@ -510,8 +565,7 @@ RunService.Heartbeat:Connect(function(dt)
 				if spot.Name == "Hiding place" and not bangedLockers[spot] and (spot.Position - root.Position).Magnitude < 7 then
 					bangedLockers[spot] = true
 					if math.random() < .38 then
-						sound("rbxasset://sounds/action_jump_land.mp3", .42, 1)
-						task.delay(.12, function() sound("rbxasset://sounds/action_jump_land.mp3", .38, .8) end)
+						sfx("Slam", .9, .9 + math.random() * .2, "rbxasset://sounds/action_jump_land.mp3", .42)
 						shakeUntil = now + .45
 					end
 				end
@@ -526,7 +580,8 @@ RunService.Heartbeat:Connect(function(dt)
 				local z = root.Position.Z - 17
 				kid.Parent = workspace
 				local t0 = os.clock()
-				for i = 0, 5 do task.delay(i * .13, function() sound("rbxasset://sounds/action_jump_land.mp3", 1.1, .35) end) end
+				for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
+				task.delay(.5, function() sfx("ChildLaugh", .45, 1, "rbxasset://sounds/uuhhh.mp3", 1.6) end)
 				task.spawn(function()
 					while os.clock() - t0 < .8 do
 						local a = (os.clock() - t0) / .8
@@ -548,7 +603,9 @@ RunService.Heartbeat:Connect(function(dt)
 				if spot.Name == "Hiding place" and not knocked[spot] and (spot.Position - root.Position).Magnitude < 6.5 then
 					knocked[spot] = true
 					if math.random() < .4 then
-						for i = 0, 2 do task.delay(i * .22, function() sound("rbxasset://sounds/action_jump_land.mp3", .55, .45) end) end
+						if banked("Knock") then sfx("Knock", .8, .85, "", 1) else
+							for i = 0, 2 do task.delay(i * .22, function() sound("rbxasset://sounds/action_jump_land.mp3", .55, .45) end) end
+						end
 						whisper("...let me out.", 1.8, "BFC7C4")
 					end
 				end
@@ -558,7 +615,7 @@ RunService.Heartbeat:Connect(function(dt)
 		local well = Vector3.new(ox - 23, root.Position.Y, 5)
 		if not wellCalled and (well - root.Position).Magnitude < 11 then
 			wellCalled = true
-			sound("rbxasset://sounds/uuhhh.mp3", .9, .18)
+			sfx("Whisper", .45, .9, "rbxasset://sounds/uuhhh.mp3", .9)
 			whisper("Unni...? I'm down here.", 3.2, "C9D6DA")
 		end
 		-- After the bells, a children's song drifts out of the fog.
@@ -571,7 +628,7 @@ RunService.Heartbeat:Connect(function(dt)
 		lastPos = root.Position
 		if step >= 2 and not chasing and not hiding and now - stillSince > 4.5 and now > stepsNext then
 			stepsNext = now + 40
-			for i = 0, 3 do task.delay(i * .45, function() sound("rbxasset://sounds/action_jump_land.mp3", .7, .18 + i * .12) end) end
+			for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
 			task.delay(1.9, function() shakeUntil = os.clock() + .3 end)
 		end
 		-- The figure in the fog.
@@ -583,7 +640,7 @@ RunService.Heartbeat:Connect(function(dt)
 			if look:Dot(to) > .85 then fogFigSeen += .25 end
 			if d < 13 or fogFigSeen > 2.5 then
 				clearFogFig()
-				sound("rbxasset://sounds/uuhhh.mp3", .45, .25)
+				sfx("Whisper", .3, .7, "rbxasset://sounds/uuhhh.mp3", .45)
 				fogFigNext = now + 35 + math.random() * 20
 			end
 		elseif now > fogFigNext and not chasing and not hiding then
@@ -638,7 +695,7 @@ RunService.Heartbeat:Connect(function(dt)
 			creepNext = now + (if stage < 3 then 5.5 else 2.6)
 		else
 			-- Too close: it lunges, and is gone.
-			sound("rbxasset://sounds/uuhhh.mp3", .34, 1)
+			sfx("Scream", 1, .9, "rbxasset://sounds/uuhhh.mp3", .34)
 			flash.BackgroundColor3 = hex("3A0705")
 			flash.BackgroundTransparency = .35
 			tween(flash, 1.2, {BackgroundTransparency = 1})
@@ -831,7 +888,16 @@ RunService:BindToRenderStep("MuyeongDread", Enum.RenderPriority.Camera.Value + 2
 	dread.TintColor = Color3.new(1, 1 - .08 * intensity, 1 - .1 * intensity)
 	blur.Size = if chasing then intensity * 3 else 0
 	drone.Volume = .02 + intensity * .5
-	drone.PlaybackSpeed = .32 + intensity * .1
+	if not banked("Drone") then drone.PlaybackSpeed = .32 + intensity * .1 end
+	local fade = 1 - math.exp(-1.5 * dt)
+	for index, bed in beds do
+		local want = if index == chapter and not finished then bedLevel[index] * (1 - intensity * .6) else 0
+		bed.Volume += (want - bed.Volume) * fade
+	end
+	if chaseTrack then
+		local want = if chasing then .55 else 0
+		chaseTrack.Volume += (want - chaseTrack.Volume) * (1 - math.exp(-(if chasing then 3 else .8) * dt))
+	end
 	local now0 = os.clock()
 	if not scaring then
 		cam.FieldOfView = baseFov - intensity * 9
@@ -848,19 +914,24 @@ RunService:BindToRenderStep("MuyeongDread", Enum.RenderPriority.Camera.Value + 2
 	local now = os.clock()
 	-- Chase: a stinger when it starts hunting, then pounding drums until it loses you.
 	if chasing and not wasChasing then
-		sound("rbxasset://sounds/electronicpingshort.wav", .3, .9)
-		sound("rbxasset://sounds/uuhhh.mp3", .55, .35)
+		sfx("Stinger", .9, 1, "rbxasset://sounds/electronicpingshort.wav", .3)
 	end
 	wasChasing = chasing
-	if chasing and now > drumAt then
+	if chasing and not chaseTrack and now > drumAt then
 		drumAt = now + .33
 		drumBeat += 1
 		sound("rbxasset://sounds/action_jump_land.mp3", if drumBeat % 4 == 0 then .3 elseif drumBeat % 2 == 0 then .38 else .5, .5)
 	end
 	if intensity > .12 and now > beatAt then
 		beatAt = now + (1.15 - intensity * .7)
-		sound("rbxasset://sounds/action_jump_land.mp3", .26, .25 + intensity * .5)
-		task.delay(.16, function() sound("rbxasset://sounds/action_jump_land.mp3", .24, .18 + intensity * .4) end)
+		if banked("Heartbeat") then
+			local hb = banked("Heartbeat")
+			beatAt = now + math.max(.35, (hb:GetAttribute("Duration") or 1) / (1 + intensity * .5))
+			sfx("Heartbeat", .3 + intensity * .6, 1 + intensity * .5, "", 1)
+		else
+			sound("rbxasset://sounds/action_jump_land.mp3", .26, .25 + intensity * .5)
+			task.delay(.16, function() sound("rbxasset://sounds/action_jump_land.mp3", .24, .18 + intensity * .4) end)
+		end
 	end
 end)
 applyLook(0)

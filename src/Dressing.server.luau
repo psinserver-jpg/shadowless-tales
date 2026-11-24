@@ -32,6 +32,17 @@ local function stand(model, x, ground, z, yaw)
 	model:PivotTo(model:GetPivot() + shift)
 end
 
+-- Licensed sounds go to clients as a bank they pick from by name.
+local sounds = assets:FindFirstChild("Sounds")
+if sounds then
+	local bank = sounds:Clone()
+	bank.Name = "SoundBank"
+	for _, s in bank:GetChildren() do
+		if not s:IsA("Sound") then s:Destroy() end
+	end
+	bank.Parent = ReplicatedStorage
+end
+
 -- The Echo's body is handed to clients, which animate it themselves.
 local echo = assets:FindFirstChild("Echo")
 if echo then

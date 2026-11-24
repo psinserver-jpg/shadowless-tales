@@ -211,10 +211,22 @@ create("ParticleEmitter",hair,{
 	SpreadAngle=Vector2.new(25,25),Acceleration=Vector3.new(0,-34,0),EmissionDirection=Enum.NormalId.Bottom,
 	Shape=Enum.ParticleEmitterShape.Box,
 })
-local breath=create("Sound",pivot,{Name="Breathing",SoundId="rbxasset://sounds/action_falling.ogg",Looped=true,Volume=.75,PlaybackSpeed=.22,RollOffMinDistance=3,RollOffMaxDistance=32})
-create("DistortionSoundEffect",breath,{Level=.7})
+local soundBank=RS:WaitForChild("SoundBank",8)
+local function bankSound(name,parent,props)
+	local src=soundBank and soundBank:FindFirstChild(name)
+	if not src then return nil end
+	local s=src:Clone()
+	for k,val in props do s[k]=val end
+	s.Parent=parent
+	return s
+end
+local breath=bankSound("Breath",pivot,{Name="Breathing",Looped=true,Volume=.9,PlaybackSpeed=.8,RollOffMinDistance=3,RollOffMaxDistance=32})
+	or create("Sound",pivot,{Name="Breathing",SoundId="rbxasset://sounds/action_falling.ogg",Looped=true,Volume=.75,PlaybackSpeed=.22,RollOffMinDistance=3,RollOffMaxDistance=32})
+create("DistortionSoundEffect",breath,{Level=.45})
+local breathBase=breath.PlaybackSpeed
 breath:Play()
-local shriek=create("Sound",pivot,{Name="Shriek",SoundId="rbxasset://sounds/uuhhh.mp3",Volume=1,PlaybackSpeed=.55,RollOffMinDistance=6,RollOffMaxDistance=70})
+local shriek=bankSound("Scream",pivot,{Name="Shriek",Volume=1,PlaybackSpeed=.8,RollOffMinDistance=6,RollOffMaxDistance=70})
+	or create("Sound",pivot,{Name="Shriek",SoundId="rbxasset://sounds/uuhhh.mp3",Volume=1,PlaybackSpeed=.55,RollOffMinDistance=6,RollOffMaxDistance=70})
 create("DistortionSoundEffect",shriek,{Level=.55})
 create("PitchShiftSoundEffect",shriek,{Octave=.75})
 local ghostParts={}
@@ -222,7 +234,9 @@ for _,d in ghost:GetDescendants() do if d:IsA("BasePart") and d~=pivot then tabl
 local function setGhostVisible(on)
 	for _,part in ghostParts do part.LocalTransparencyModifier=if on then 0 else 1 end
 end
-local stepSound=create("Sound",pivot,{Name="Approaching footsteps",SoundId="rbxasset://sounds/action_jump_land.mp3",Volume=.52,RollOffMinDistance=4,RollOffMaxDistance=38})
+local stepSound=bankSound("Footstep",pivot,{Name="Approaching footsteps",Volume=.7,RollOffMinDistance=4,RollOffMaxDistance=38})
+	or create("Sound",pivot,{Name="Approaching footsteps",SoundId="rbxasset://sounds/action_jump_land.mp3",Volume=.52,RollOffMinDistance=4,RollOffMaxDistance=38})
+local stepBase=if stepSound.SoundId=="rbxasset://sounds/action_jump_land.mp3" then .76 else .9
 local torch=create("Part",workspace,{Name="Flashlight",Transparency=1,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,Size=Vector3.one*.15})
 for _,cone in {{32,3.6,58},{73,.95,36}} do
 	create("SpotLight",torch,{Color=Color3.fromRGB(255,240,212),Angle=cone[1],Brightness=cone[2],Range=cone[3],Shadows=true,Face=Enum.NormalId.Front})
@@ -298,14 +312,14 @@ RunService:BindToRenderStep("MuyeongHandLamp",Enum.RenderPriority.Camera.Value+1
 	setGhostVisible(not (pursuing and now<blinkUntil))
 	eyeGlow.Brightness=if pursuing then 2.4+math.random()*.8 else .9
 	eyeGlow.Range=if pursuing then 9 else 5
-	breath.PlaybackSpeed=if pursuing then .3 else .22
+	breath.PlaybackSpeed=breathBase*(if pursuing then 1.3 else 1)
 	breath.Volume=if pursuing then 1 else .75
 	for _,arm in sleeves do
 		arm.part.CFrame=pose*CFrame.new(arm.shoulder)*CFrame.Angles(arm.side*.16*math.sin(stride),0,0)*CFrame.new(-arm.shoulder)*arm.rest
 	end
 	if math.floor(stride/math.pi)~=foot and ghost.Parent then
 		foot=math.floor(stride/math.pi)
-		stepSound.PlaybackSpeed=if foot%2==0 then .70 else .82
+		stepSound.PlaybackSpeed=stepBase*(if foot%2==0 then .92 else 1.08)
 		stepSound:Play()
 	end
 end)
@@ -386,7 +400,8 @@ task.spawn(function()
 	while true do
 		if onTrain then
 			for _,pitch in {.42,.38} do
-				local s=create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
+				local s=bankSound("Clack",SoundService,{PlaybackSpeed=pitch*2.2,Volume=.3})
+					or create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
 				s:Play();Debris:AddItem(s,2)
 				task.wait(.15)
 			end
