@@ -581,7 +581,7 @@ RunService.Heartbeat:Connect(function(dt)
 				kid.Parent = workspace
 				local t0 = os.clock()
 				if banked("Footstep") then
-					local run = sfx("Footstep", .8, 1.8, "", 1)
+					local run = sfx("Footstep", 1.6, 1.8, "", 1)
 					task.delay(.85, function() run:Stop() end)
 				else
 					for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
@@ -635,8 +635,8 @@ RunService.Heartbeat:Connect(function(dt)
 			stepsNext = now + 40
 			if banked("Footstep") then
 				-- One recorded approach, swelling as it comes closer.
-				local steps = sfx("Footstep", .3, .85, "", 1)
-				TweenService:Create(steps, TweenInfo.new(1.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Volume = 1.5}):Play()
+				local steps = sfx("Footstep", .6, .85, "", 1)
+				TweenService:Create(steps, TweenInfo.new(1.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Volume = 3}):Play()
 				task.delay(2.1, function() steps:Stop() end)
 			else
 				for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
