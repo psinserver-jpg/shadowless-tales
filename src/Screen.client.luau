@@ -234,7 +234,7 @@ for _,d in ghost:GetDescendants() do if d:IsA("BasePart") and d~=pivot then tabl
 local function setGhostVisible(on)
 	for _,part in ghostParts do part.LocalTransparencyModifier=if on then 0 else 1 end
 end
-local stepSound=bankSound("Footstep",pivot,{Name="Approaching footsteps",Volume=.7,RollOffMinDistance=4,RollOffMaxDistance=38})
+local stepSound=bankSound("Footstep",pivot,{Name="Approaching footsteps",Volume=1.5,RollOffMinDistance=6,RollOffMaxDistance=38})
 	or create("Sound",pivot,{Name="Approaching footsteps",SoundId="rbxasset://sounds/action_jump_land.mp3",Volume=.52,RollOffMinDistance=4,RollOffMaxDistance=38})
 local stepBase=if stepSound.SoundId=="rbxasset://sounds/action_jump_land.mp3" then .76 else .9
 local torch=create("Part",workspace,{Name="Flashlight",Transparency=1,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,Size=Vector3.one*.15})
@@ -401,7 +401,7 @@ local wheels=bankSound("Clack",SoundService,{Name="Wheels",Looped=true,Volume=0}
 if wheels then
 	wheels:Play()
 	RunService.RenderStepped:Connect(function(dt)
-		local want=if onTrain then .38 else 0
+		local want=if onTrain then .85 else 0
 		wheels.Volume+=(want-wheels.Volume)*math.min(1,dt*2)
 	end)
 else
