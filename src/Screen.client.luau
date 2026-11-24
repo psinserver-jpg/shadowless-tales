@@ -199,6 +199,29 @@ if external then
 	for _,child in body:GetChildren() do child.Parent=ghost end
 	body:Destroy()
 end
+-- Dressing that makes it worse: a red glow on the face, black water dripping from the hair,
+-- a wet rattling breath you can hear before you can see it.
+local face=create("Attachment",pivot,{Name="Face",Position=Vector3.new(0,3.15,-.75)})
+local hair=create("Attachment",pivot,{Name="Hair",Position=Vector3.new(0,2.6,0)})
+local eyeGlow=create("PointLight",face,{Color=Color3.fromRGB(255,40,30),Brightness=.9,Range=5,Shadows=false})
+create("ParticleEmitter",hair,{
+	Name="Black drip",Texture="rbxasset://textures/particles/sparkles_main.dds",Color=ColorSequence.new(Color3.fromRGB(8,6,6)),
+	LightEmission=0,LightInfluence=1,Size=NumberSequence.new({NumberSequenceKeypoint.new(0,.16),NumberSequenceKeypoint.new(1,.05)}),
+	Transparency=NumberSequence.new(.1),Lifetime=NumberRange.new(.5,.8),Rate=18,Speed=NumberRange.new(0,.4),
+	SpreadAngle=Vector2.new(25,25),Acceleration=Vector3.new(0,-34,0),EmissionDirection=Enum.NormalId.Bottom,
+	Shape=Enum.ParticleEmitterShape.Box,
+})
+local breath=create("Sound",pivot,{Name="Breathing",SoundId="rbxasset://sounds/action_falling.ogg",Looped=true,Volume=.75,PlaybackSpeed=.22,RollOffMinDistance=3,RollOffMaxDistance=32})
+create("DistortionSoundEffect",breath,{Level=.7})
+breath:Play()
+local shriek=create("Sound",pivot,{Name="Shriek",SoundId="rbxasset://sounds/uuhhh.mp3",Volume=1,PlaybackSpeed=.55,RollOffMinDistance=6,RollOffMaxDistance=70})
+create("DistortionSoundEffect",shriek,{Level=.55})
+create("PitchShiftSoundEffect",shriek,{Octave=.75})
+local ghostParts={}
+for _,d in ghost:GetDescendants() do if d:IsA("BasePart") and d~=pivot then table.insert(ghostParts,d) end end
+local function setGhostVisible(on)
+	for _,part in ghostParts do part.LocalTransparencyModifier=if on then 0 else 1 end
+end
 local stepSound=create("Sound",pivot,{Name="Approaching footsteps",SoundId="rbxasset://sounds/action_jump_land.mp3",Volume=.52,RollOffMinDistance=4,RollOffMaxDistance=38})
 local torch=create("Part",workspace,{Name="Flashlight",Transparency=1,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false,Size=Vector3.one*.15})
 for _,cone in {{32,3.6,58},{73,.95,36}} do
@@ -210,6 +233,9 @@ local pursuing=false
 local stride=0
 local foot=0
 local twitch,twitchAt=CFrame.identity,0
+local wasPursuing,freezeUntil=false,0
+local heldPose,nextFrame=nil,0
+local blinkUntil,blinkNext=0,0
 RunService:BindToRenderStep("MuyeongHandLamp",Enum.RenderPriority.Camera.Value+1,function(dt)
 	local cam=workspace.CurrentCamera
 	if not cam then return end
@@ -224,8 +250,16 @@ RunService:BindToRenderStep("MuyeongHandLamp",Enum.RenderPriority.Camera.Value+1
 		cam.CFrame*=CFrame.Angles(0,0,math.sin(t*1.3)*.005+math.sin(t*3.1)*.0015)
 	end
 	if not dest then return end
+	local now=os.clock()
+	-- The moment it spots you it stops dead, cocks its head and shrieks, then charges.
+	if pursuing and not wasPursuing then
+		freezeUntil=now+.75
+		shriek:Play()
+	end
+	wasPursuing=pursuing
+	local frozen=now<freezeUntil
 	local previous=shown
-	shown=shown:Lerp(dest,1-math.exp(-15*dt))
+	if not frozen then shown=shown:Lerp(dest,1-math.exp(-(if pursuing then 22 else 15)*dt)) end
 	local shift=shown-previous
 	local travel=shift.Magnitude
 	stride+=math.min(travel,1)*1.15
@@ -238,14 +272,34 @@ RunService:BindToRenderStep("MuyeongHandLamp",Enum.RenderPriority.Camera.Value+1
 	local look=if heading and heading.Magnitude>.05 then heading.Unit else v(0,0,-1)
 	local pos=shown+v(0,.38+math.abs(math.sin(stride))*.072,0)
 	-- While hunting, the body snaps into wrong angles and settles back.
-	local now=os.clock()
 	if pursuing and now>twitchAt then
 		twitchAt=now+.25+math.random()*.9
 		twitch=CFrame.Angles((math.random()-.5)*.35,(math.random()-.5)*.5,(math.random()-.5)*.45)
 	end
 	twitch=twitch:Lerp(CFrame.identity,1-math.exp(-7*dt))
-	local pose=CFrame.lookAt(pos,pos+look)*CFrame.Angles(-.036,0,.14+.022*math.sin(stride))*twitch
+	local cock=if frozen then .55+math.sin(now*40)*.04 else 0
+	local pose=CFrame.lookAt(pos,pos+look)*CFrame.Angles(-.036,0,.14+cock+.022*math.sin(stride))*twitch
+	-- Chasing, it moves like a film with frames missing: it holds, then is suddenly closer.
+	if pursuing and not frozen then
+		if not heldPose or now>nextFrame then
+			heldPose=pose
+			nextFrame=now+.07+math.random()*.1
+		end
+		pose=heldPose
+	else
+		heldPose=nil
+	end
 	ghost:PivotTo(pose)
+	-- And now and then it is simply not there for a moment.
+	if pursuing and now>blinkNext then
+		blinkNext=now+.6+math.random()*1.2
+		blinkUntil=now+.05+math.random()*.07
+	end
+	setGhostVisible(not (pursuing and now<blinkUntil))
+	eyeGlow.Brightness=if pursuing then 2.4+math.random()*.8 else .9
+	eyeGlow.Range=if pursuing then 9 else 5
+	breath.PlaybackSpeed=if pursuing then .3 else .22
+	breath.Volume=if pursuing then 1 else .75
 	for _,arm in sleeves do
 		arm.part.CFrame=pose*CFrame.new(arm.shoulder)*CFrame.Angles(arm.side*.16*math.sin(stride),0,0)*CFrame.new(-arm.shoulder)*arm.rest
 	end
