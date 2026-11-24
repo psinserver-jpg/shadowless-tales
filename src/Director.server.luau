@@ -41,7 +41,10 @@ local function resetEnemy(s)
 	local first = book.patrol and book.patrol[1]
 	s.enemy = first and Vector3.new(book.offset+first[1],3.1,first[2])
 end
+local release -- defined with the hiding rules below
+local hideToggle
 local function enter(player,s,chapter)
+	if s.hidden then release(player,s) end
 	s.chapter,s.step,s.bells,s.finished,s.alert = chapter,1,0,false,0
 	resetEnemy(s)
 	post(player,s)
@@ -74,6 +77,8 @@ signal.OnServerEvent:Connect(function(p,cmd,arg)
 		enter(p,s,s.chapter+1)
 	elseif cmd=="lamp" and typeof(arg)=="boolean" then
 		s.dark = not arg
+	elseif cmd=="unhide" and s.hidden then
+		release(p,s)
 	end
 end)
 for chapter,zone in zones do
@@ -84,6 +89,10 @@ for chapter,zone in zones do
 			if not s or s.chapter~=chapter or s.finished or not root then return end
 			if (prompt.Parent.Position-root.Position).Magnitude>12 or time()-s.last<.28 then return end
 			s.last=time()
+			if prompt.Name=="Hide" then
+				hideToggle(p,s,prompt.Parent)
+				return
+			end
 			if chapter==0 then
 				local book=tonumber(string.match(prompt.Name,"^Book(%d)$"))
 				if book and chapters[book] then enter(p,s,book) end
@@ -108,6 +117,42 @@ local function canSee(a,b,zone)
 	params.FilterDescendantsInstances={zone}
 	return workspace:Raycast(a,b-a,params)==nil
 end
+-- Hiding: wardrobes, cleaning lockers and curtains. You cannot hide while it is looking at you.
+release=function(player,s)
+	local spot=s.hidden
+	s.hidden=nil
+	s.grace=math.max(s.grace or 0,time()+1.2)
+	local root=rootOf(player)
+	if root then
+		root.Anchored=false
+		if spot then
+			local look=spot.CFrame.LookVector
+			local out=spot.Position+look*2.8
+			local at=Vector3.new(out.X,4,out.Z)
+			player.Character:PivotTo(CFrame.lookAt(at,at+Vector3.new(look.X,0,look.Z)))
+		end
+	end
+	signal:FireClient(player,"hide",nil)
+end
+hideToggle=function(player,s,spot)
+	if s.hidden then release(player,s) return end
+	local root=rootOf(player)
+	if not root then return end
+	local here=Vector3.new(root.Position.X,3.1,root.Position.Z)
+	if s.enemy and s.step>=2 and (s.enemy-here).Magnitude<9 and canSee(s.enemy,here,zones[s.chapter]) then
+		send(player,s,"It is looking right at you. There is no time to hide.","wrong")
+		return
+	end
+	s.hidden=spot
+	local look=spot.CFrame.LookVector
+	-- Curtains are thin; you stand in the vestibule behind them. Wardrobes and lockers hold you inside.
+	local inside=if spot.Size.Z<.5 then spot.Position-look*1.3 else spot.Position
+	local at=Vector3.new(inside.X,3.2,inside.Z)
+	player.Character:PivotTo(CFrame.lookAt(at,at+Vector3.new(look.X,0,look.Z)))
+	root.AssemblyLinearVelocity=Vector3.zero
+	root.Anchored=true
+	signal:FireClient(player,"hide",spot)
+end
 local function move(a,b,d)
 	local delta=b-a
 	return if delta.Magnitude<=d then b else a+delta.Unit*d
@@ -128,7 +173,7 @@ RunService.Heartbeat:Connect(function(dt)
 		-- A lit lamp can be seen down a whole carriage; in the dark it must nearly touch you.
 		local sight=if s.dark then 7 else 26
 		local alerted=time()<(s.alert or 0)
-		local chase=time()>s.grace and (alerted or (dist<sight and canSee(s.enemy,target,zones[s.chapter])))
+		local chase=time()>s.grace and not s.hidden and (alerted or (dist<sight and canSee(s.enemy,target,zones[s.chapter])))
 		if chase and dist<2.8 and math.abs(root.Position.Y-3.1)<6 then
 			resetEnemy(s)
 			s.alert=0
@@ -139,7 +184,8 @@ RunService.Heartbeat:Connect(function(dt)
 		if chase then
 			local trail=s.trail
 			if #trail==0 or (trail[#trail]-s.enemy).Magnitude>1.8 then table.insert(trail,s.enemy) end
-			s.enemy=move(s.enemy,target,dt*11)
+			-- Far away it sprints to close the gap, then slows to a stalking pace.
+			s.enemy=move(s.enemy,target,dt*(if dist>12 then 14.5 else 11))
 		elseif #s.trail>0 then
 			local back=s.trail[#s.trail]
 			s.enemy=move(s.enemy,back,dt*9)
@@ -147,7 +193,8 @@ RunService.Heartbeat:Connect(function(dt)
 		else
 			local point=book.patrol[s.node]
 			local dest=Vector3.new(book.offset+point[1],3.1,point[2])
-			s.enemy=move(s.enemy,dest,dt*6)
+			-- Near a hiding place with someone inside, it lingers.
+			s.enemy=move(s.enemy,dest,dt*(if s.hidden and dist<12 then 1.6 else 6))
 			if s.enemy==dest then s.node=s.node%#book.patrol+1 end
 		end
 		signal:FireClient(player,"shadow",s.enemy,chase)

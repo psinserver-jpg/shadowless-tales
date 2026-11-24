@@ -138,6 +138,7 @@ create("DistortionSoundEffect", drone, {Level = .35})
 local chapter, finished = 0, false
 local enemyPos, chasing, lastShadow = nil, false, 0
 local intensity, beatAt = 0, 0
+local wasChasing, drumAt, drumBeat = false, 0, 0
 local echoModel
 local scaring = false
 
@@ -175,8 +176,163 @@ local function jumpscare()
 	end)
 end
 
+-- Set pieces ---------------------------------------------------------------
+local step = 1
+local blackoutUntil = 0
+local hiding
+
+-- A fresh copy of the Echo's body, standing on its own feet and facing -Z, for staged appearances.
+local function makeEchoBody()
+	local source = RS:FindFirstChild("ExternalEcho")
+	if not source then
+		local live = echoModel or workspace:FindFirstChild("The Echo")
+		return live and live:Clone()
+	end
+	local body = source:Clone()
+	for _, d in body:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true; d.CanCollide = false; d.CanQuery = false; d.CanTouch = false
+		elseif d:IsA("JointInstance") or d:IsA("Humanoid") then
+			d:Destroy()
+		end
+	end
+	local _, size = body:GetBoundingBox()
+	body:ScaleTo(body:GetScale() * 7.4 / size.Y)
+	local root = body:FindFirstChild("HumanoidRootPart") or body.PrimaryPart
+	local facing = if root then root.CFrame.LookVector else Vector3.new(0, 0, -1)
+	facing = Vector3.new(facing.X, 0, facing.Z)
+	if facing.Magnitude < .01 then facing = Vector3.new(0, 0, -1) end
+	local current = body:GetPivot()
+	body:PivotTo(CFrame.lookAt(Vector3.zero, facing.Unit):Inverse() * current.Rotation + current.Position)
+	local box, sz = body:GetBoundingBox()
+	local feet = create("Part", body, {Name = "Feet", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one * .1, CFrame = CFrame.new(box.X, box.Y - sz.Y / 2, box.Z)})
+	body.PrimaryPart = feet
+	return body
+end
+
+-- The Echo stands somewhere for a moment, turned toward you, then is gone.
+local function glimpse(pos, duration, rise)
+	local body = makeEchoBody()
+	if not body then return end
+	create("PointLight", body.PrimaryPart, {Color = hex("C8483C"), Brightness = 1.3, Range = 11})
+	body.Parent = workspace
+	local cam = workspace.CurrentCamera
+	local started = os.clock()
+	RunService:BindToRenderStep("EchoGlimpse", Enum.RenderPriority.Camera.Value + 4, function()
+		local t = os.clock() - started
+		local at = pos - Vector3.new(0, (rise or 0) * math.max(0, 1 - t / 1.3), 0)
+		local toward = cam.CFrame.Position - at
+		toward = Vector3.new(toward.X, 0, toward.Z)
+		if toward.Magnitude < .1 then toward = Vector3.new(0, 0, 1) end
+		body:PivotTo(CFrame.lookAt(at, at + toward.Unit) * CFrame.Angles(0, 0, .14 + math.sin(t * 11) * .04))
+	end)
+	sound("rbxasset://sounds/uuhhh.mp3", .3, .6)
+	task.delay(duration, function()
+		RunService:UnbindFromRenderStep("EchoGlimpse")
+		body:Destroy()
+		sound("rbxasset://sounds/action_jump_land.mp3", .22, .7)
+	end)
+end
+
+-- Every passenger on the train turns its head to look at you.
+local function turnHeads()
+	local train = workspace:FindFirstChild("Train")
+	local folder = train and train:FindFirstChild("Passengers")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not folder or not root then return end
+	local headParts = {Head = true, ["Hat crown"] = true, ["Hat brim"] = true, ["Long hair"] = true, ["Hair crown"] = true}
+	for _, rider in folder:GetChildren() do
+		local head, torso = rider:FindFirstChild("Head"), rider:FindFirstChild("Torso")
+		if not head or not torso then continue end
+		local side = math.sign(torso.Position.X - chapters[3].offset)
+		local facing = Vector3.new(-side, 0, 0)
+		local toward = root.Position - head.Position
+		local delta = math.atan2(toward.X, toward.Z) - math.atan2(facing.X, facing.Z)
+		local parts = {}
+		for _, part in rider:GetChildren() do
+			if headParts[part.Name] then table.insert(parts, {part = part, start = part.CFrame}) end
+		end
+		local centre = head.Position
+		task.delay(math.random() * .5, function()
+			sound("rbxasset://sounds/action_jump_land.mp3", .6, .2)
+			local t0 = os.clock()
+			while os.clock() - t0 < 1.1 do
+				local a = TweenService:GetValue(math.min(1, (os.clock() - t0) / 1.1), Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
+				local turn = CFrame.new(centre) * CFrame.Angles(0, delta * a, 0) * CFrame.new(-centre)
+				for _, entry in parts do entry.part.CFrame = turn * entry.start end
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end
+end
+
+-- A slow establishing shot as each chapter opens, before control returns.
+local shots = {
+	[1] = {CFrame.lookAt(Vector3.new(420, 26, 62), Vector3.new(420, 2, 0)), CFrame.lookAt(Vector3.new(420, 6, 34), Vector3.new(420, 4, 20))},
+	[2] = {CFrame.lookAt(Vector3.new(840, 10, 40), Vector3.new(840, 4, -40)), CFrame.lookAt(Vector3.new(840, 5.5, 35), Vector3.new(840, 4.5, 20))},
+	[3] = {CFrame.lookAt(Vector3.new(1263.5, 7.6, 43.5), Vector3.new(1258, 2.5, 0)), CFrame.lookAt(Vector3.new(1260, 5.2, 41), Vector3.new(1260, 4.5, 30))},
+}
+local function establish(ch)
+	local shot = shots[ch]
+	if not shot then return end
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = shot[1]
+	local move = TweenService:Create(cam, TweenInfo.new(4.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {CFrame = shot[2]})
+	move:Play()
+	move.Completed:Once(function()
+		if not hiding then cam.CameraType = Enum.CameraType.Custom end
+	end)
+end
+
+-- Hiding: a view through wardrobe slats or a gap in a curtain, and a way back out.
+local slats = create("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 8})
+for i = 0, 9 do
+	create("Frame", slats, {Position = UDim2.fromScale(0, i / 10 - .02), Size = UDim2.fromScale(1, .072), BackgroundColor3 = hex("0B0806"), BorderSizePixel = 0, ZIndex = 8})
+end
+local drapes = create("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 8})
+for _, left in {true, false} do
+	local panel = create("Frame", drapes, {Position = UDim2.fromScale(if left then 0 else .6, 0), Size = UDim2.fromScale(.4, 1), BackgroundColor3 = hex("2A1E1E"), BorderSizePixel = 0, ZIndex = 8})
+	create("UIGradient", panel, {Rotation = if left then 0 else 180, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(.75, .1), NumberSequenceKeypoint.new(1, .9)})})
+end
+local leave = create("TextButton", gui, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -24), Size = UDim2.fromOffset(150, 38), Text = "Leave [E]", AutoLocalize = false, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = hex("F1E5CC"), BackgroundColor3 = hex("2B2320"), BorderSizePixel = 0, Visible = false, ZIndex = 9})
+leave.Activated:Connect(function() signal:FireServer("unhide") end)
+game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
+	if hiding and not handled and key.KeyCode == Enum.KeyCode.E then signal:FireServer("unhide") end
+end)
+local function setHiding(spot)
+	local cam = workspace.CurrentCamera
+	if hiding and hiding:IsA("BasePart") then hiding.LocalTransparencyModifier = 0 end
+	hiding = spot
+	RunService:UnbindFromRenderStep("MuyeongHide")
+	if not spot then
+		slats.Visible, drapes.Visible, leave.Visible = false, false, false
+		cam.CameraType = Enum.CameraType.Custom
+		sound("rbxasset://sounds/action_jump_land.mp3", .55, .3)
+		return
+	end
+	local curtain = spot.Size.Z < .5
+	slats.Visible, drapes.Visible, leave.Visible = not curtain, curtain, true
+	if curtain then spot.LocalTransparencyModifier = .7 end
+	sound("rbxasset://sounds/action_jump_land.mp3", .5, .35)
+	cam.CameraType = Enum.CameraType.Scriptable
+	RunService:BindToRenderStep("MuyeongHide", Enum.RenderPriority.Camera.Value + 3, function()
+		local look = spot.CFrame.LookVector
+		local eye = if curtain
+			then spot.Position - look * .45 + Vector3.new(0, 1.5, 0)
+			else spot.Position + look * (spot.Size.Z / 2 + .12) + Vector3.new(0, 4.9 - spot.Position.Y, 0)
+		local breathe = CFrame.Angles(math.sin(os.clock() * 1.4) * .012, 0, 0)
+		local k = intensity * .012
+		local shake = CFrame.Angles((math.random() - .5) * k, (math.random() - .5) * k, 0)
+		cam.CFrame = CFrame.lookAt(eye, eye + Vector3.new(look.X, -.06, look.Z)) * breathe * shake
+	end)
+end
+
 signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
-	if kind == "shadow" then
+	if kind == "hide" then
+		setHiding(a)
+		return
+	elseif kind == "shadow" then
 		enemyPos, chasing, lastShadow = a, b, os.clock()
 		echoModel = workspace:FindFirstChild("The Echo") or echoModel
 		return
@@ -186,7 +342,8 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	local newChapter = a
 	finished = f
 	if newChapter ~= chapter or e == "open" or e == "resume" then applyLook(newChapter) end
-	chapter = newChapter
+	local previous = if newChapter == chapter then step else 0
+	chapter, step = newChapter, b
 	local look = looks[chapter] or looks[0]
 	mist.Enabled = look.mist == true
 	fogBank.Enabled = look.fogBank == true
@@ -194,10 +351,21 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	if e == "open" then
 		local book = chapters[chapter]
 		titleCard(book.number, book.title)
+		if chapter >= 1 then establish(chapter) end
 	elseif e == "resume" and chapter == 0 and cardSerial == 0 then
 		titleCard("무영야담", "Shadowless Tales")
 	elseif e == "caught" then
 		jumpscare()
+	end
+	-- Staged scares, once per chapter, at the moment the story turns.
+	if chapter == 1 and step == 2 and previous == 1 then
+		task.delay(1, function() glimpse(Vector3.new(chapters[1].offset - 23, .3, 5), 2.4, 4) end)
+	elseif chapter == 2 and step == 3 and previous == 2 then
+		blackoutUntil = os.clock() + 3.2
+		sound("rbxasset://sounds/action_jump_land.mp3", .2, .9)
+		task.delay(1.3, function() glimpse(Vector3.new(chapters[2].offset, .2, -30), 1.6) end)
+	elseif chapter == 3 and step == 3 and previous == 2 then
+		task.delay(.8, turnHeads)
 	end
 	if e == "open" or e == "caught" or finished or chapter == 0 then
 		enemyPos, chasing = nil, false
@@ -236,6 +404,17 @@ RunService:BindToRenderStep("MuyeongDread", Enum.RenderPriority.Camera.Value + 2
 	end
 
 	local now = os.clock()
+	-- Chase: a stinger when it starts hunting, then pounding drums until it loses you.
+	if chasing and not wasChasing then
+		sound("rbxasset://sounds/electronicpingshort.wav", .3, .9)
+		sound("rbxasset://sounds/uuhhh.mp3", .55, .35)
+	end
+	wasChasing = chasing
+	if chasing and now > drumAt then
+		drumAt = now + .33
+		drumBeat += 1
+		sound("rbxasset://sounds/action_jump_land.mp3", if drumBeat % 4 == 0 then .3 elseif drumBeat % 2 == 0 then .38 else .5, .5)
+	end
 	if intensity > .12 and now > beatAt then
 		beatAt = now + (1.15 - intensity * .7)
 		sound("rbxasset://sounds/action_jump_land.mp3", .26, .25 + intensity * .5)
@@ -270,7 +449,7 @@ RunService.Heartbeat:Connect(function(dt)
 			if now > tube.off and math.random() < dt * rate * .2 then
 				tube.off = now + .04 + math.random() * (.12 + intensity * .5)
 			end
-			local lit = now > tube.off
+			local lit = now > tube.off and now > blackoutUntil
 			tube.light.Enabled = lit
 			tube.part.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		end

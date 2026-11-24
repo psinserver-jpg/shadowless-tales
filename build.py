@@ -71,6 +71,29 @@ def sign(name,txt,x,y,z,w,h,bg='293B3C',fg='F2DAA9',yaw=180):
 def interaction(p,key,title,action):
     q=item(p,'ProximityPrompt',key);prop(q,'bool','AutoLocalize','false');prop(q,'string','ObjectText',title);prop(q,'string','ActionText',action)
     prop(q,'float','HoldDuration',.35);prop(q,'float','MaxActivationDistance',9);prop(q,'bool','RequiresLineOfSight','false')
+def hidespot(kind,x,z,yaw):
+    # A place to hide. The prompt part faces out along its LookVector; the director uses that to let you out.
+    if kind=='wardrobe':
+        body=part('Hiding place',x,3.3,z,3.2,6.6,2.0,'5B3A2A','wood',yaw=yaw)
+        a=radians(yaw);fx,fz=-sin(a),-cos(a);rx,rz=cos(a),-sin(a)
+        for k in [-1,1]:
+            part('Wardrobe door',x+fx*1.02+rx*k*.78,3.4,z+fz*1.02+rz*k*.78,1.5,5.8,.06,'6E4632','wood',yaw=yaw,solid=False)
+            part('Brass pull',x+fx*1.07+rx*k*.15,3.6,z+fz*1.07+rz*k*.15,.08,.5,.05,'B08C4A','metal',yaw=yaw,solid=False)
+        for y in [4.6,4.9,5.2]:part('Vent slat',x+fx*1.06,y,z+fz*1.06,2.6,.06,.04,'1A120E','wood',yaw=yaw,solid=False)
+        label,action='Wardrobe','Hide'
+    elif kind=='locker':
+        body=part('Hiding place',x,3.6,z,2.0,7.2,1.8,'52605A','metal',yaw=yaw)
+        a=radians(yaw);fx,fz=-sin(a),-cos(a)
+        part('Locker door',x+fx*.92,3.6,z+fz*.92,1.8,7.0,.05,'5E6D66','metal',yaw=yaw,solid=False)
+        for y in [6.1,6.35,6.6]:part('Vent slat',x+fx*.96,y,z+fz*.96,1.2,.08,.04,'161A19','metal',yaw=yaw,solid=False)
+        sign('Locker label','CLEANING',x+fx*.98,5.3,z+fz*.98,1.3,.35,'D8D0B6','2E2A26',yaw=yaw+180)
+        label,action='Cleaning locker','Hide'
+    else:
+        body=part('Hiding place',x,3.4,z,4.2,6.6,.12,'4B3A3A','fabric',yaw=yaw,solid=False)
+        rod('Curtain rail',(x,6.8,z-2.2),(x,6.8,z+2.2),.08,'8E9186','metal')
+        label,action='Curtain','Hide behind'
+    interaction(body,'Hide',label,action)
+    return body
 def ground(w,d,c,mat='grass'): part('Ground',0,-1,0,w,2,d,c,mat)
 def wall(name,x,z,w,d,h,c='56575A'):part(name,x,h/2,z,w,h,d,c,'stone')
 def bounds(w,d,h=9):
@@ -422,6 +445,8 @@ for x0,x1,zz,s in [(-38,38,-43.4,1),(-38,38,43.4,-1)]:
 for i in range(140):
     x=drng.choice([-1,1])*drng.uniform(6,37);z=drng.uniform(-42,42)
     part('Dry grass',x,.35,z,.12,drng.uniform(.5,1.1),drng.uniform(.4,.9),drng.choice(['6B6A4C','5E6346','7A7352']),'grass',yaw=drng.uniform(0,180),tilt=drng.uniform(-18,18),solid=False)
+# Hiding places along the lanes.
+for x,z,yaw in [(-15.5,20,-90),(16.5,15,90),(18.5,-5,90),(-17,-11,-90),(15,-36,90)]:hidespot('wardrobe',x,z,yaw)
 group=item(ws,'Folder','School');ox=840
 ground(158,150,'2C4543');scenery();bounds(68,84,11)
 part('School floor',0,.015,0,68,.14,84,'958875','plank')
@@ -610,6 +635,8 @@ for z in [-30,-10]:
 part('Tape shelf',-33.3,4.2,-35,1.2,.2,5,'6B5641','wood')
 for k in range(12):
     part('Cassette',-33.2,4.5,-37.2+k*.38,.6,.42,.2,srng.choice(['2B2B2E','5C2E2A','2E3B55']),'smooth',solid=False)
+# Cleaning lockers in the hall and in every room.
+for x,z,yaw in [(-6.9,-8,-90),(6.9,4,90),(-33,4,-90),(33,8,90),(-33,-8,-90),(33,-12,90)]:hidespot('locker',x,z,yaw)
 # Chapter III: three carriages of a night train that never stops at Muyeong.
 group=item(ws,'Folder','Train');ox=1260
 train=group
@@ -680,6 +707,9 @@ p=part('Door glow',0,3.2,-45.6,4.6,6.4,.1,'F2EBD5','neon',solid=False)
 for x in [-1.15,1.15]:part('Sealed door',x,3.2,-44.75,2.3,6.4,.3,'4F5A55','metal',solid=False)
 q=sign('Front door sign','NEXT STATION',0,7.3,-44.55,5,1,'1D2626','D7C68F');interaction(q,'TrainExit','Front door','Step off')
 part('Conductor window',0,5,44.85,4,2.2,.1,'111619','glass',solid=False)
+# Curtains drawn across every door vestibule: the only cover on the train.
+for s in [-1,1]:
+    for zc in alcoves:hidespot('curtain',s*5.15,zc,90 if s>0 else -90)
 # Passengers. The server chooses which one casts no shadow each time it starts.
 pfold=item(train,'Folder','Passengers')
 looks=[('hat','2F3233'),('hair','4A4440'),('paper','3C3A44'),('bowed','5A4C3E'),('hat','2D3B39'),('hair','3B3236')]
