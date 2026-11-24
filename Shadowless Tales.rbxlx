@@ -1226,7 +1226,7 @@ end
 
 -- A slow establishing shot as each chapter opens, before control returns.
 local shots = {
-	[1] = {CFrame.lookAt(Vector3.new(420, 26, 62), Vector3.new(420, 2, 0)), CFrame.lookAt(Vector3.new(420, 6, 34), Vector3.new(420, 4, 20))},
+	[1] = {CFrame.lookAt(Vector3.new(420, 24, 22), Vector3.new(420, 0, -28)), CFrame.lookAt(Vector3.new(420, 6, 27), Vector3.new(420, 4.5, 14))},
 	[2] = {CFrame.lookAt(Vector3.new(840, 10, 40), Vector3.new(840, 4, -40)), CFrame.lookAt(Vector3.new(840, 5.5, 35), Vector3.new(840, 4.5, 20))},
 	[3] = {CFrame.lookAt(Vector3.new(1263.5, 7.6, 43.5), Vector3.new(1258, 2.5, 0)), CFrame.lookAt(Vector3.new(1260, 5.2, 41), Vector3.new(1260, 4.5, 30))},
 }
