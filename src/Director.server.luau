@@ -89,6 +89,11 @@ for chapter,zone in zones do
 			if not s or s.chapter~=chapter or s.finished or not root then return end
 			if (prompt.Parent.Position-root.Position).Magnitude>12 or time()-s.last<.28 then return end
 			s.last=time()
+			if string.match(prompt.Name,"^Note%d$") then
+				local notes=chapters[chapter].notes
+				if notes and notes[prompt.Name] then send(p,s,notes[prompt.Name],"note") end
+				return
+			end
 			if prompt.Name=="Hide" then
 				hideToggle(p,s,prompt.Parent)
 				return

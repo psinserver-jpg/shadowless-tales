@@ -4,6 +4,10 @@ local Chapters = {
 		title = "Muyeong Station", number = "Shadowless Tales", offset = 0, startZ = 25,
 		objectives = {"Choose a destination at the ticket counter."},
 		opening = "Two tickets slipped under my door after the last train. Both bore my missing sister’s name.",
+		notes = {
+			Note1 = "MISSING: Han Yeoul, 9. Last seen on the platform at 23:58. Small red ribbon. If you see her, do not call her name twice.",
+			Note2 = "Scratched into the bench on Platform 2: “The last train only stops for people who have lost something.”",
+		},
 	},
 	[1] = {
 		title = "The Moon in the Well", number = "Chapter I", offset = 420, startZ = 30,
@@ -12,6 +16,10 @@ local Chapters = {
 		clue = "Stitched into the ribbon: “A bird flew down to drink the water and carried off the moon.”",
 		ending = "A little rubber shoe fell across the threshold. Inside, in my sister’s handwriting: “Yeoul Han, Grade 3, Muyeong Elementary.”",
 		checkpoint = 13,
+		notes = {
+			Note1 = "Shrine rule, painted over twice: Do not draw water after the moon sets. The well remembers who drank.",
+			Note2 = "A child’s diary page: “The girl in the well asked to borrow my shadow. I said only for one night.”",
+		},
 		patrol = {{3,-16},{3,12},{-11,13},{-11,-10},{-4,-23},{4,-22}},
 	},
 	[2] = {
@@ -21,11 +29,19 @@ local Chapters = {
 		clue = "The register reads “Y__ul Han.” A scrap in the duty log bears the missing letters, E and O, in that order.",
 		ending = "My sister’s voice came over the yard speakers. “Get off at the next station.” Beyond the fence, a headlight lit the empty tracks.",
 		checkpoint = 8,
+		notes = {
+			Note1 = "Duty log, night shift: Roll call heard from Room 3-1 again. No class has been enrolled there for ten years.",
+			Note2 = "Teacher’s note, crumpled: “In the new class photo, Han Yeoul has no shadow. The photographer says the lamp was behind her.”",
+		},
 		caught = "Chalk-white hands close over your eyes. Somewhere a pencil ticks your name. You wake at the end of the hall.",
 		patrol = {{0,-29},{0,-16},{12,-16},{0,-16},{0,16},{-13,16},{0,16},{0,0}},
 	},
 	[3] = {
 		title = "The Next Station", number = "Chapter III", offset = 1260, startZ = 40, checkpoint = 18,
+		notes = {
+			Note1 = "Lost-property tag tied to the luggage rack: ONE SHADOW, CHILD-SIZED. TO BE COLLECTED AT MUYEONG.",
+			Note2 = "A ticket left on the seat, punched twice: Muyeong to Muyeong. Return journey: none.",
+		},
 		objectives = {"Find seat 7 in the rear carriage.", "Find the passenger who casts no shadow. [F] toggles your lamp: it shows shadows, and it shows you.", "Pull the emergency brake in the front carriage.", "Step off through the front door."},
 		opening = "Nobody sold me a ticket. The conductor’s booth was empty, and every passenger sat facing the aisle, as if they had been waiting for me.",
 		clue = "Pencilled on the stub for seat 7: “Everyone on this train lost something at Muyeong. Only one of them lost her shadow. Ask her for the return ticket.”",

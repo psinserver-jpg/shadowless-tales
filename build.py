@@ -71,6 +71,12 @@ def sign(name,txt,x,y,z,w,h,bg='293B3C',fg='F2DAA9',yaw=180):
 def interaction(p,key,title,action):
     q=item(p,'ProximityPrompt',key);prop(q,'bool','AutoLocalize','false');prop(q,'string','ObjectText',title);prop(q,'string','ActionText',action)
     prop(q,'float','HoldDuration',.35);prop(q,'float','MaxActivationDistance',9);prop(q,'bool','RequiresLineOfSight','false')
+def note(key,x,y,z,yaw=0):
+    # A scrap of paper that can be read; the text lives in Chapters.notes.
+    p=part('Note',x,y,z,.9,.04,1.2,'DCD2B6','smooth',yaw=yaw,solid=False)
+    part('Note ink',x,y+.025,z,.6,.01,.8,'4A4037','smooth',yaw=yaw,solid=False)
+    interaction(p,key,'Note','Read')
+    return p
 def hidespot(kind,x,z,yaw):
     # A place to hide. The prompt part faces out along its LookVector; the director uses that to let you out.
     if kind=='wardrobe':
@@ -304,6 +310,8 @@ for k in range(7):
 for k in range(4):
     x,z=lrng.uniform(28,34),lrng.uniform(-52,-44)
     rod('Oil drum',(x,0,z),(x,2.6,z),1.6,lrng.choice(['4A3F36','5A2E28','3C4A44']),'rust')
+note('Note1',37,1.82,-17,20)
+note('Note2',-44,1.08,10,-10)
 # More lanterns so the wider grounds are not one dark field.
 for x,z in [(35,-6),(35,22),(35,-40),(-12,42),(12,42),(-14,-42),(26,-42),(45,40)]:lantern(x,z)
 group=item(ws,'Folder','Village');ox=420
@@ -445,6 +453,9 @@ for x0,x1,zz,s in [(-38,38,-43.4,1),(-38,38,43.4,-1)]:
 for i in range(140):
     x=drng.choice([-1,1])*drng.uniform(6,37);z=drng.uniform(-42,42)
     part('Dry grass',x,.35,z,.12,drng.uniform(.5,1.1),drng.uniform(.4,.9),drng.choice(['6B6A4C','5E6346','7A7352']),'grass',yaw=drng.uniform(0,180),tilt=drng.uniform(-18,18),solid=False)
+part('Offering box',11,.6,-27.4,2.2,1.2,1.2,'5A3B2A','wood')
+note('Note1',11,1.24,-27.4,8)
+note('Note2',24,1.12,28.6,-14)
 # Hiding places along the lanes.
 for x,z,yaw in [(-15.5,20,-90),(16.5,15,90),(18.5,-5,90),(-17,-11,-90),(15,-36,90)]:hidespot('wardrobe',x,z,yaw)
 group=item(ws,'Folder','School');ox=840
@@ -635,6 +646,8 @@ for z in [-30,-10]:
 part('Tape shelf',-33.3,4.2,-35,1.2,.2,5,'6B5641','wood')
 for k in range(12):
     part('Cassette',-33.2,4.5,-37.2+k*.38,.6,.42,.2,srng.choice(['2B2B2E','5C2E2A','2E3B55']),'smooth',solid=False)
+note('Note1',33,4.86,-31.6,0)
+note('Note2',-26,.2,-33,35)
 # Cleaning lockers in the hall and in every room.
 for x,z,yaw in [(-6.9,-8,-90),(6.9,4,90),(-33,4,-90),(33,8,90),(-33,-8,-90),(33,-12,90)]:hidespot('locker',x,z,yaw)
 # Chapter III: three carriages of a night train that never stops at Muyeong.
@@ -707,6 +720,8 @@ p=part('Door glow',0,3.2,-45.6,4.6,6.4,.1,'F2EBD5','neon',solid=False)
 for x in [-1.15,1.15]:part('Sealed door',x,3.2,-44.75,2.3,6.4,.3,'4F5A55','metal',solid=False)
 q=sign('Front door sign','NEXT STATION',0,7.3,-44.55,5,1,'1D2626','D7C68F');interaction(q,'TrainExit','Front door','Step off')
 part('Conductor window',0,5,44.85,4,2.2,.1,'111619','glass',solid=False)
+note('Note1',-4,7.3,24,90)
+note('Note2',4.05,1.79,-12,-20)
 # Curtains drawn across every door vestibule: the only cover on the train.
 for s in [-1,1]:
     for zc in alcoves:hidespot('curtain',s*5.15,zc,90 if s>0 else -90)
