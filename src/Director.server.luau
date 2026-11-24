@@ -1,0 +1,155 @@
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local chapters = require(RS.Chapters)
+local signal = RS.ChapterSignal
+local sessions = {}
+local zones = {[0] = workspace.Station, workspace.Village, workspace.School, workspace.Train}
+
+-- Each server picks a different passenger to lose their shadow.
+local riders = workspace.Train.Passengers:GetChildren()
+local shadowless = riders[math.random(#riders)]
+chapters.shadowless = shadowless.Name
+for _,part in shadowless:GetDescendants() do
+	if part:IsA("BasePart") then part.CastShadow = false end
+end
+
+local function rootOf(player)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	return hum and hum.Health > 0 and char:FindFirstChild("HumanoidRootPart")
+end
+local function send(player,s,message,event)
+	s.caption = message
+	signal:FireClient(player,"page",s.chapter,s.step,s.bells,message,event,s.finished,s.read[1] == true,s.read[2] == true,s.read[3] == true)
+end
+local function post(player,s)
+	local root = rootOf(player)
+	if root then
+		local book = chapters[s.chapter]
+		local z = if s.step>=2 and book.checkpoint then book.checkpoint else book.startZ
+		local pos = Vector3.new(book.offset,4,z)
+		player.Character:PivotTo(CFrame.lookAt(pos,pos+Vector3.new(0,0,-1)))
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+	s.grace = time()+5
+end
+local function resetEnemy(s)
+	s.trail = {}
+	s.node = 1
+	local book = chapters[s.chapter]
+	local first = book.patrol and book.patrol[1]
+	s.enemy = first and Vector3.new(book.offset+first[1],3.1,first[2])
+end
+local function enter(player,s,chapter)
+	s.chapter,s.step,s.bells,s.finished,s.alert = chapter,1,0,false,0
+	resetEnemy(s)
+	post(player,s)
+	send(player,s,chapters[chapter].opening,"open")
+end
+local function join(player)
+	if sessions[player] then return end
+	local s={chapter=0,step=1,bells=0,finished=false,read={},last=0,grace=0}
+	sessions[player]=s
+	local function spawnChar(char)
+		if char:WaitForChild("HumanoidRootPart",10) and player.Character==char then
+			post(player,s)
+			send(player,s,s.caption or chapters[s.chapter].opening,"resume")
+		end
+	end
+	player.CharacterAdded:Connect(spawnChar)
+	if player.Character then task.spawn(spawnChar,player.Character) end
+end
+Players.PlayerAdded:Connect(join)
+Players.PlayerRemoving:Connect(function(p) sessions[p]=nil end)
+for _,p in Players:GetPlayers() do join(p) end
+signal.OnServerEvent:Connect(function(p,cmd,arg)
+	local s=sessions[p]
+	if not s then return end
+	if cmd=="ready" then
+		send(p,s,s.caption or chapters[s.chapter].opening,"resume")
+	elseif cmd=="station" and s.chapter~=0 then
+		enter(p,s,0)
+	elseif cmd=="next" and s.finished and s.chapter>=1 and s.chapter<3 then
+		enter(p,s,s.chapter+1)
+	elseif cmd=="lamp" and typeof(arg)=="boolean" then
+		s.dark = not arg
+	end
+end)
+for chapter,zone in zones do
+	for _,prompt in zone:GetDescendants() do
+		if not prompt:IsA("ProximityPrompt") then continue end
+		prompt.Triggered:Connect(function(p)
+			local s,root=sessions[p],rootOf(p)
+			if not s or s.chapter~=chapter or s.finished or not root then return end
+			if (prompt.Parent.Position-root.Position).Magnitude>12 or time()-s.last<.28 then return end
+			s.last=time()
+			if chapter==0 then
+				local book=tonumber(string.match(prompt.Name,"^Book(%d)$"))
+				if book and chapters[book] then enter(p,s,book) end
+				return
+			end
+			local step,bells,msg,event=chapters.act(chapter,s.step,s.bells,prompt.Name)
+			local progressed=step>s.step
+			s.step,s.bells=step,bells
+			if progressed then s.grace=time()+3 end
+			-- Asking the wrong passenger draws the apparition straight to you.
+			if event=="wrong" and chapter==3 then s.alert=time()+6 end
+			if event=="end" then s.finished=true; s.read[chapter]=true end
+			send(p,s,msg,event)
+		end)
+	end
+end
+
+-- When sight is lost the apparition retraces its own unobstructed route to the patrol.
+local function canSee(a,b,zone)
+	local params=RaycastParams.new()
+	params.FilterType=Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances={zone}
+	return workspace:Raycast(a,b-a,params)==nil
+end
+local function move(a,b,d)
+	local delta=b-a
+	return if delta.Magnitude<=d then b else a+delta.Unit*d
+end
+local elapsed=0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed+=dt
+	if elapsed<.12 then return end
+	dt=math.min(elapsed,.32)
+	elapsed=0
+	for player,s in sessions do
+		if s.chapter==0 or s.step<2 or s.finished then continue end
+		local root=rootOf(player)
+		if not root then continue end
+		local book=chapters[s.chapter]
+		local target=Vector3.new(root.Position.X,3.1,root.Position.Z)
+		local dist=(target-s.enemy).Magnitude
+		-- A lit lamp can be seen down a whole carriage; in the dark it must nearly touch you.
+		local sight=if s.dark then 7 else 26
+		local alerted=time()<(s.alert or 0)
+		local chase=time()>s.grace and (alerted or (dist<sight and canSee(s.enemy,target,zones[s.chapter])))
+		if chase and dist<2.8 and math.abs(root.Position.Y-3.1)<6 then
+			resetEnemy(s)
+			s.alert=0
+			post(player,s)
+			send(player,s,book.caught or "Someone called your name. You wake beside a lantern, your clues still in your journal.","caught")
+			continue
+		end
+		if chase then
+			local trail=s.trail
+			if #trail==0 or (trail[#trail]-s.enemy).Magnitude>1.8 then table.insert(trail,s.enemy) end
+			s.enemy=move(s.enemy,target,dt*11)
+		elseif #s.trail>0 then
+			local back=s.trail[#s.trail]
+			s.enemy=move(s.enemy,back,dt*9)
+			if s.enemy==back then table.remove(s.trail) end
+		else
+			local point=book.patrol[s.node]
+			local dest=Vector3.new(book.offset+point[1],3.1,point[2])
+			s.enemy=move(s.enemy,dest,dt*6)
+			if s.enemy==dest then s.node=s.node%#book.patrol+1 end
+		end
+		signal:FireClient(player,"shadow",s.enemy,chase)
+	end
+end)

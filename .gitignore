@@ -1,0 +1,5 @@
+# Roblox Studio session lock files (machine-specific)
+*.rbxlx.lock
+*.rbxl.lock
+# Local search index
+docs/index.bleve/
