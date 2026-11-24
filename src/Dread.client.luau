@@ -358,6 +358,37 @@ local function turnHeads()
 	end
 end
 
+-- The phone booth in the station rings for no one; nearer, it is louder.
+task.spawn(function()
+	local station = workspace:WaitForChild("Station", 10)
+	local booth = station and station:FindFirstChild("Telephone")
+	if not booth then return end
+	local ring = create("Sound", booth, {Name = "Ringing", SoundId = "rbxasset://sounds/electronicpingshort.wav", Volume = .55, PlaybackSpeed = 1.6, RollOffMinDistance = 4, RollOffMaxDistance = 45})
+	while true do
+		if chapter == 0 then
+			for _ = 1, 2 do
+				for _ = 1, 6 do ring:Play() task.wait(.06) end
+				task.wait(.35)
+			end
+		end
+		task.wait(3.2)
+	end
+end)
+
+-- Studio-only hook so staged scares can be checked on demand during a playtest.
+if RunService:IsStudio() then
+	local hook = Instance.new("BindableEvent")
+	hook.Name = "DreadDebug"
+	hook.Event:Connect(function(name)
+		if name == "well" then glimpse(Vector3.new(chapters[1].offset - 23, .3, 5), 2.4, 4)
+		elseif name == "blackout" then
+			blackoutUntil = os.clock() + 3.2
+			task.delay(1.3, function() glimpse(Vector3.new(chapters[2].offset, .2, -30), 1.6) end)
+		elseif name == "heads" then turnHeads() end
+	end)
+	hook.Parent = RS
+end
+
 -- A slow establishing shot as each chapter opens, before control returns.
 local shots = {
 	[1] = {CFrame.lookAt(Vector3.new(420, 26, 62), Vector3.new(420, 2, 0)), CFrame.lookAt(Vector3.new(420, 6, 34), Vector3.new(420, 4, 20))},

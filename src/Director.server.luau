@@ -103,7 +103,8 @@ for chapter,zone in zones do
 			s.step,s.bells=step,bells
 			if progressed then s.grace=time()+3 end
 			-- Asking the wrong passenger draws the apparition straight to you.
-			if event=="wrong" and chapter==3 then s.alert=time()+6 end
+			-- Ringing the wrong bell or calling the wrong name is heard; it comes for you.
+			if event=="wrong" and s.step>=2 then s.alert=time()+(if chapter==3 then 6 else 4) end
 			if event=="end" then s.finished=true; s.read[chapter]=true end
 			send(p,s,msg,event)
 		end)
