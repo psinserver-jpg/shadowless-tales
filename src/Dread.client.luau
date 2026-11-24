@@ -750,6 +750,8 @@ end
 
 -- A slow establishing shot as each chapter opens, before control returns.
 local shots = {
+	-- First arrival: over the barred gate, down the royal way, to the hall where the line ends.
+	[0] = {CFrame.lookAt(Vector3.new(0, 48, 232), Vector3.new(0, 16, 77)), CFrame.lookAt(Vector3.new(0, 8, 182), Vector3.new(0, 10, 130)), 7.5},
 	[1] = {CFrame.lookAt(Vector3.new(420, 24, 22), Vector3.new(420, 0, -28)), CFrame.lookAt(Vector3.new(420, 6, 27), Vector3.new(420, 4.5, 14))},
 	[2] = {CFrame.lookAt(Vector3.new(840, 10, 40), Vector3.new(840, 4, -40)), CFrame.lookAt(Vector3.new(840, 5.5, 35), Vector3.new(840, 4.5, 20))},
 	[3] = {CFrame.lookAt(Vector3.new(1263.5, 7.6, 43.5), Vector3.new(1258, 2.5, 0)), CFrame.lookAt(Vector3.new(1260, 5.2, 41), Vector3.new(1260, 4.5, 30))},
@@ -760,7 +762,7 @@ local function establish(ch)
 	local cam = workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.CFrame = shot[1]
-	local move = TweenService:Create(cam, TweenInfo.new(4.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {CFrame = shot[2]})
+	local move = TweenService:Create(cam, TweenInfo.new(shot[3] or 4.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {CFrame = shot[2]})
 	move:Play()
 	move.Completed:Once(function()
 		if not hiding then cam.CameraType = Enum.CameraType.Custom end
@@ -837,6 +839,7 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 		if chapter >= 1 then establish(chapter) end
 	elseif e == "resume" and chapter == 0 and cardSerial == 0 then
 		titleCard("무영야담", "Shadowless Tales")
+		establish(0)
 	elseif e == "caught" then
 		jumpscare()
 	end

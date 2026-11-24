@@ -105,26 +105,27 @@ def wall(name,x,z,w,d,h,c='56575A'):part(name,x,h/2,z,w,h,d,c,'stone')
 def bounds(w,d,h=9):
     for z in [-d/2,d/2]:wall('Boundary wall',0,z,w,1,h)
     for x in [-w/2,w/2]:wall('Boundary wall',x,0,1,d,h)
-def roof(x,y,z,w,d):
+def roof(x,y,z,w,d,k=1):
     # Each tiled course follows two pitches. The outer courses turn up at the gable ends.
+    # k scales the tiles themselves, so a monumental roof keeps its proportions without thousands of parts.
     rise=d*.18
-    bays=ceil(w/.94)
+    bays=ceil(w/(.94*k))
     spacing=w/bays
     for side in [-1,1]:
         for j in range(bays):
             dx=-w/2+(j+.5)*spacing
-            lift=(abs(dx)/(w*.5))**8*.83
-            profile=[(0,y+rise+.56),(.54,y+1.04+lift*.35),(1,y+.42+lift)]
-            for k in range(2):
-                t0,h0=profile[k];t1,h1=profile[k+1]
+            lift=(abs(dx)/(w*.5))**8*.83*k
+            profile=[(0,y+rise+.56*k),(.54,y+1.04*k+lift*.35),(1,y+.42*k+lift)]
+            for n in range(2):
+                t0,h0=profile[n];t1,h1=profile[n+1]
                 z0=z+side*d*.5*t0;z1=z+side*d*.5*t1
-                beam('Pan tile',(x+dx,h0,z0),(x+dx,h1,z1),.27,'414A4B','slate',spacing+.06)
-                rod('Cover tile',(x+dx+spacing*.43,h0+.18,z0),(x+dx+spacing*.43,h1+.18,z1),.30,'58605F','slate')
+                beam('Pan tile',(x+dx,h0,z0),(x+dx,h1,z1),.27*k,'414A4B','slate',spacing+.06*k)
+                rod('Cover tile',(x+dx+spacing*.43,h0+.18*k,z0),(x+dx+spacing*.43,h1+.18*k,z1),.30*k,'58605F','slate')
             if j%2==0:
-                rod('Rafter',(x+dx,y+.28,z+side*d*.27),(x+dx,y+.12+lift,z+side*d*.51),.34,'8D7760')
-    rod('Ridge cap',(x-w*.51,y+rise+.85,z),(x+w*.51,y+rise+.85,z),.78,'69706D','slate')
+                rod('Rafter',(x+dx,y+.28*k,z+side*d*.27),(x+dx,y+.12*k+lift,z+side*d*.51),.34*k,'8D7760')
+    rod('Ridge cap',(x-w*.51,y+rise+.85*k,z),(x+w*.51,y+rise+.85*k,z),.78*k,'69706D','slate')
     for side in [-1,1]:
-        rod('Gable ornament',(x+side*w*.49,y+rise+.78,z),(x+side*w*.525,y+rise+1.35,z),.58,'626967','slate')
+        rod('Gable ornament',(x+side*w*.49,y+rise+.78*k,z),(x+side*w*.525,y+rise+1.35*k,z),.58*k,'626967','slate')
 def pavilion(x,z,w,d,y=7.4):
     for dx in [-w*.40,w*.40]:
         for dz in [-d*.38,d*.38]:
@@ -196,15 +197,26 @@ ws=item(doc,'Workspace','Workspace')
 prop(ws,'bool','StreamingEnabled','false')
 camera=item(ws,'Camera','Camera')
 camera.set('referent','StationCamera')
-prop(camera,'CoordinateFrame','CFrame',frame(0,7,26))
-prop(camera,'CoordinateFrame','Focus',frame(0,7,-5))
+prop(camera,'CoordinateFrame','CFrame',frame(0,9,180))
+prop(camera,'CoordinateFrame','Focus',frame(0,9,130))
 prop(ws,'Ref','CurrentCamera','StationCamera')
 group=item(ws,'Folder','Station');ox=0
-ground(146,140,'304344');bounds(100,110,5);scenery(53,58)
+# The station grounds now run south past a grand station house into a forecourt (z 78..200).
+part('Ground',0,-1,70,300,2,340,'304344','grass')
+# The original scenery is still generated so the shared random stream stays the same for the
+# chapters built after it, but it is discarded: the forecourt would put trees in the plaza.
+kept=group;group=E.Element('Item');scenery(53,58);group=kept
+# The platforms keep their low walls; the palace courtyard beyond is closed by its own galleries.
+for x in [-50,50]:wall('Boundary wall',x,-7.5,1,95,5)
+wall('Boundary wall',0,-55,100,1,5)
 part('Platform',0,-.04,0,59,.45,67,'676760','stone')
 for x in [-27,-25]:
-    part('Rail',x,.37,0,.17,.24,109,'444952','metal')
-for z in range(-54,55,3):part('Sleeper',-26,.26,z,4,.19,1,'524941')
+    part('Rail',x,.37,-8,.17,.24,93,'444952','metal')
+for z in range(-54,38,3):part('Sleeper',-26,.26,z,4,.19,1,'524941')
+# The line ends here: Muyeong is a terminus.
+part('Buffer stop',-26,1.2,38.8,4.6,1.6,1,'5A2622','metal')
+for x in [-27.6,-24.4]:part('Buffer beam',x,1.25,38.2,.7,.7,.4,'2A2A2A','metal')
+part('Buffer stripes',-26,1.2,38.25,4.4,.5,.06,'D8B16B','smooth',solid=False)
 for x in range(-20,23,3):part('Warning stripe',x,.25,-22,2,.08,.4,'D8B16B','smooth',solid=False)
 pavilion(0,-6,41,17,10)
 sign('Station nameboard','MUYEONG STATION',0,8.1,2.3,12,2.7)
@@ -215,7 +227,7 @@ for x,n,t,k in [(-11,'Chapter I','The Moon in the Well','Book1'),(11,'Chapter II
     interaction(q,k,t,'Board train')
     lantern(x+4,-8,5.2)
 for x in [-15,15]:bench(x,17);lantern(x,22)
-s=part('Arrival',0,.3,26,6,.5,5,'77756B','stone',cls='SpawnLocation')
+s=part('Arrival',0,.45,170,6,.5,5,'77756B','stone',cls='SpawnLocation')
 prop(s,'bool','Neutral','true');prop(s,'int','Duration',0)
 # An enclosed ticket office and platform fittings give the station a human scale.
 part('Station plaster',0,4.3,-12,38,8.6,.64,'AEAA96','stone')
@@ -227,7 +239,7 @@ for x in [-11,11]:
     part('Counter ledge',x,3.46,-5.7,8,.28,3.3,'87725C','plank')
     for y in [3.37,6.5]:part('Sash rail',x,y,-6.5,7,.18,.22,'988569')
 clockface(0,5.35,-11.24)
-wires(-24,[-53,-18,17,52])
+wires(-24,[-53,-18,17])
 # A night train idles on the far rail. It is not on the timetable.
 part('Night train body',-26,3.5,-1,4.6,5.4,24,'2F3A3A','metal')
 part('Night train roof',-26,6.45,-1,4.2,.5,23.6,'252C2C','metal')
@@ -245,10 +257,11 @@ for x,z,w,d in [(-5,10,4.8,1.6),(13,12,5,2),(-17,-3,3.6,1.2)]:
     puddle(x,z,w,d,.24)
 # Lobby expansion: the station grounds now run to a waiting hall, an entrance plaza and a closed far platform.
 lrng=Random(55)
-part('Platform',39.75,-.04,0,20.5,.45,109,'676760','stone')
-for z in [-44,44]:part('Platform',0,-.04,z,59,.45,21,'676760','stone')
-part('Ballast',-40,-.02,0,20.5,.3,109,'4A4842','pebble')
-for z in range(-52,53,4):
+part('Platform',39.75,-.04,-7.25,20.5,.45,94.5,'676760','stone')
+part('Platform',0,-.04,-44,59,.45,21,'676760','stone')
+part('Platform',0,-.04,36.75,59,.45,6.5,'676760','stone')
+part('Ballast',-40,-.02,-8,20.5,.3,93,'4A4842','pebble')
+for z in range(-52,37,4):
     if abs(z)>32:
         part('Platform curb',-21,.24,z,.72,.18,3.94,'A4A18F','stone')
         part('Tactile paving',-20.2,.245,z,1.05,.09,3.9,'AD9259','brick',solid=False)
@@ -293,14 +306,249 @@ for x in [-12,-7,-2,3,8,13]:
     part('Ticket gate',x,1.6,37,1,3.2,3,'5E6A6A','metal')
     part('Gate top light',x,3.25,37,.4,.08,.4,'3ACF6A','neon',solid=False)
     part('Gate flap',x+1.25,1.9,37,1.5,.8,.12,'8C2E2A','smooth',solid=False)
-part('Station pillar',0,6,47,3,12,3,'3E4A4B','stone')
-sign('Pillar sign','무영역\nMUYEONG',0,8,45.4,2.6,3.2,'293B3C','F2DAA9')
-clockface(0,10,48.55)
-for k in range(4):
-    x=18+k*1.6
-    part('Bicycle frame',x,1.4,45,.12,1.0,2.6,'3B4A55','metal',solid=False)
-    for dz in [-1.1,1.1]:part('Bicycle wheel',x,1.0,45+dz,.1,1.9,1.9,'1A1A1A','metal',solid=False,shape=2)
-part('Bike rack',21,.7,45,7.5,.15,.15,'6A6E6A','metal',solid=False)
+# ---- The palace court. Muyeong is a terminus, and the line ends in a court laid out like a
+# Joseon palace: a stone gate that will not open, cloisters on four sides, a granite court with
+# rank stones along the royal way, and a two-storey hall on a stepped terrace where the trains end.
+# tree() and puddle() draw from the module stream; a private one keeps the later chapters unchanged.
+shared_rng=rng;rng=Random(4412)
+GRANITE=['A8A397','9F9A8D','B1AC9F','A39E91']
+RED,GREEN,PLASTER='7E3328','2F5D50','C9C3AE'
+def hip(x,y,z,w,d,k=1):
+    # Hip skirts under each gable turn a gabled roof into the palace's hip-and-gable form.
+    s=d*.34;a=radians(26)
+    for side in [-1,1]:
+        part('Hip roof',x+side*(w/2+s*.45-1*k),y+.4*k+.22*s,z,s,.42*k,d*1.03,'414A4B','slate',tilt=-side*26)
+        for dz in [-1,1]:
+            rod('Hip ridge',(x+side*w/2,y+d*.18+.7*k,z+dz*d*.08),(x+side*(w/2+s*cos(a)*.95-1*k),y+.5*k,z+dz*d*.52),.5*k,'69706D','slate')
+def stairs(x,zedge,dirz,width,base,top,depth=1):
+    n=max(2,round((top-base)/.4))
+    for k in range(1,n):
+        h=top-k*(top-base)/n
+        part('Stone step',x,(base+h)/2,zedge+dirz*(k-.5)*depth,width,h-base,depth,'A39E91','stone')
+def railing(a,b,y):
+    # A granite balustrade between two points on one level, posts every few studs.
+    (x0,z0),(x1,z1)=a,b
+    n=max(1,round(hypot(x1-x0,z1-z0)/4))
+    for i in range(n+1):
+        t=i/n;px,pz=x0+(x1-x0)*t,z0+(z1-z0)*t
+        part('Railing post',px,y+.7,pz,.5,1.4,.5,'B1AC9F','stone')
+        part('Post cap',px,y+1.5,pz,.62,.22,.62,'A39E91','stone')
+    for h in [.45,1.15]:rod('Railing bar',(x0,y+h,z0),(x1,y+h,z1),.22,'B1AC9F','stone')
+def stone_lantern(x,z):
+    part('Lantern plinth',x,.35,z,2,.7,2,'8E8A7E','stone')
+    rod('Lantern shaft',(x,.7,z),(x,3.4,z),.8,'A39E91','stone')
+    part('Lantern seat',x,3.6,z,1.9,.4,1.9,'A39E91','stone')
+    p=part('Paper lantern',x,4.6,z,1.3,1.6,1.3,'FFB875','neon',solid=False);lamp(p,'FFC483',26,1.2)
+    for dx,dz in [(-.6,-.6),(-.6,.6),(.6,-.6),(.6,.6)]:part('Lantern post',x+dx,4.6,z+dz,.22,1.6,.22,'8E8A7E','stone',solid=False)
+    part('Lantern cap',x,5.6,z,2.4,.45,2.4,'8E8A7E','stone',solid=False)
+    part('Lantern finial',x,6.05,z,.7,.5,.7,'8E8A7E','stone',solid=False)
+# Cloisters (회랑) close the court on all four sides; their outer walls are the boundary.
+def gallery_x(x0,x1,zc,outer):
+    xc,ln=(x0+x1)/2,x1-x0
+    for x in range(round(x0)+2,round(x1)-1,8):
+        for z in [zc-4,zc+4]:
+            part('Foundation stone',x,.3,z,1.4,.6,1.4,'86847C','stone')
+            rod('Gallery pillar',(x,.5,z),(x,8.2,z),.9,RED)
+    for z in [zc-4,zc+4]:part('Gallery beam',xc,8.4,z,ln,.7,.8,GREEN)
+    part('Gallery wall',xc,4.2,outer,ln,8.4,.8,PLASTER,'stone')
+    part('Gallery floor',xc,.2,zc,ln,.12,9,'5E594F','plank',solid=False)
+    roof(xc,8.6,zc,ln,11,2.2)
+def gallery_z(xc,z0,z1,outer):
+    zc,ln=(z0+z1)/2,z1-z0
+    for z in range(round(z0)+4,round(z1)-1,8):
+        for x in [xc-4,xc+4]:
+            part('Foundation stone',x,.3,z,1.4,.6,1.4,'86847C','stone')
+            rod('Gallery pillar',(x,.5,z),(x,8.2,z),.9,RED)
+    for x in [xc-4,xc+4]:part('Gallery beam',x,8.4,zc,.8,.7,ln,GREEN)
+    part('Gallery wall',outer,4.2,zc,.8,8.4,ln,PLASTER,'stone')
+    part('Gallery floor',xc,.2,zc,9,.12,ln,'5E594F','plank',solid=False)
+    for s in [-1,1]:
+        part('Gallery roof',xc+s*2.9,10.2,zc,6.6,.42,ln+1,'414A4B','slate',tilt=-s*24)
+        for z in range(round(z0),round(z1)+1,4):
+            rod('Cover tile',(xc+s*.3,11.75,z),(xc+s*6,9.25,z),.3,'58605F','slate')
+    rod('Ridge cap',(xc,11.95,z0-.5),(xc,11.95,z1+.5),.75,'69706D','slate')
+gallery_z(-75,40,200,-79.6);gallery_z(75,40,200,79.6)
+gallery_x(-80,-10,44,40.4);gallery_x(10,80,44,40.4)
+gallery_x(-80,-24,196,199.6);gallery_x(24,80,196,199.6)
+for x in [-23,23]:wall('Boundary wall',x,200,2.4,1,8.4,PLASTER)
+# The way through to the platforms: a small gate in the north cloister.
+for x in [-8,8]:
+    for z in [40,48]:rod('Gate pillar',(x,.3,z),(x,9.6,z),1.1,RED)
+for z in [40,48]:part('Gate beam',0,9.8,z,18,.8,.9,GREEN)
+roof(0,10,44,22,12,1.2);hip(0,10,44,22,12,1.2)
+sign('Gate plaque','승강장  PLATFORMS',0,8.6,48.6,8,1.4,'1E2B2C','E8C27A')
+# The stone gate, in the manner of Gwanghwamun: three arched ways, all barred, and a two-storey
+# gatehouse on top. Nobody leaves Muyeong by the road.
+gz=200
+for x0,x1 in [(-22,-12.5),(-7.5,-3.5),(3.5,7.5),(12.5,22)]:
+    part('Gate masonry',(x0+x1)/2,4.75,gz,x1-x0,9.5,14,'8E8A7E','stone')
+for xc,w,spring in [(-10,5,4.5),(0,7,5.5),(10,5,4.5)]:
+    top=spring+w/2
+    part('Gate masonry',xc,(top+9.5)/2,gz,w,9.5-top,14,'8E8A7E','stone')
+    # Each way is filled flush with its barred door, rounded at the top like the arch above it.
+    part('Gate door',xc,spring/2,gz,w,spring,13.6,'6A2E24')
+    part('Arch',xc,spring,gz,13.6,w,w,'6A2E24',yaw=90,shape=2)
+    rod('Door seam',(xc,.1,gz-6.85),(xc,spring+w/2-.2,gz-6.85),.12,'3A1A14','metal')
+    for dx in [-w/4,w/4]:
+        for y in [1.2,2.6,4]:
+            if y<spring:part('Door stud',xc+dx,y,gz-6.85,.35,.35,.15,'B08C4A','metal',solid=False)
+for y in [2.4,4.8,7.2]:part('Masonry course',0,y,gz-7.02,44,.12,.05,'77736A','stone',solid=False)
+part('Gate deck',0,9.7,gz,44,.4,14,'77736A','stone')
+for x in range(-21,22,3):
+    for z in [gz-6.6,gz+6.6]:part('Parapet',x,10.6,z,2,1.4,.8,'8E8A7E','stone')
+for x in [-15,-9,-3,3,9,15]:
+    for z in [gz-4,gz+4]:rod('Gatehouse pillar',(x,9.9,z),(x,15.6,z),.9,RED)
+for z in [gz-4,gz+4]:part('Gatehouse beam',0,15.7,z,32,.7,.8,GREEN)
+roof(0,15.9,gz,38,16,1.3);hip(0,15.9,gz,38,16,1.3)
+part('Gatehouse upper',0,19.4,gz,22,5,6,PLASTER,'stone')
+for x in [-11,-5.5,0,5.5,11]:
+    for z in [gz-3.05,gz+3.05]:part('Upper post',x,19.4,z,.5,5,.3,RED)
+roof(0,21.9,gz,28,10,1.15);hip(0,21.9,gz,28,10,1.15)
+sign('Gate plaque','無影門',0,19.6,gz-3.4,6,2,'1E2B2C','E8C27A')
+# Haechi guard the inside of the gate.
+for x in [-17,17]:
+    part('Haechi plinth',x,.8,gz-12,3.4,1.6,4.6,'8E8A7E','stone')
+    part('Haechi body',x,2.6,gz-12,2,2,3.6,'B1AC9F','stone')
+    part('Haechi chest',x,3.4,gz-13.8,2,2.6,1.4,'B1AC9F','stone')
+    part('Haechi head',x,4.9,gz-14.2,1.9,1.7,1.8,'B1AC9F','stone')
+    part('Haechi mane',x,4.6,gz-13.2,2.4,1.9,.9,'A39E91','stone')
+    rod('Haechi horn',(x,5.7,gz-14.4),(x,6.6,gz-14.9),.3,'A39E91','stone')
+# Granite court (박석), laid unevenly, with the royal way and rank stones (품계석).
+for i in range(20):
+    for j in range(21):
+        x,z=-66.5+i*7,51.5+j*7
+        if abs(x)<61.5 and 50.5<z<113.5:continue
+        if abs(x)<6.5 and z>110:continue
+        part('Court stone',x+rng.uniform(-.3,.3),.05,z+rng.uniform(-.3,.3),rng.uniform(6.2,6.9),.2,rng.uniform(6.2,6.9),
+             rng.choice(GRANITE),'stone',yaw=rng.uniform(-2,2))
+part('Royal way',0,.17,151.5,4.4,.34,79,'B9B3A4','limestone')
+for x in [-4.7,4.7]:part('Side way',x,.12,151.5,5,.24,79,'A8A397','limestone')
+ranks=['정일품','종일품','정이품','종이품','정삼품','종삼품','정사품','종사품','정오품','종오품','정육품','종육품']
+for k,title in enumerate(ranks):
+    z=118+k*6
+    for x in [-9,9]:
+        part('Rank stone base',x,.35,z,1.8,.5,1.3,'8E8A7E','stone')
+        q=part('Rank stone',x,1.45,z,.9,1.8,.5,'B1AC9F','stone')
+        if x<0:sign('Rank mark',title,x,1.7,z+.27,.75,1,'B1AC9F','3A3630')
+for x,z in [(-18,126),(18,126),(-18,152),(18,152),(-18,178),(18,178)]:stone_lantern(x,z)
+for x,z,w,d in [(-14,160,5,2),(22,118,6,2.4),(-28,96,4,1.6),(34,170,4,1.8)]:puddle(x,z,w,d,.19)
+# The terrace (월대): two granite tiers with balustrades and stairs on the royal axis.
+T1,T2=1.2,2.4
+part('Terrace',0,T1/2,82,116,T1,56,'A39E91','stone')
+part('Terrace',0,(T1+T2)/2,79,104,T2-T1,42,'A8A397','stone')
+for x in [-4.4,0,4.4]:
+    stairs(x,110,1,4.2,0,T1)
+    stairs(x,100,1,4.2,T1,T2)
+for x in [-19,19]:
+    stairs(x,54,-1,10,0,T1)
+    stairs(x,58,-1,10,T1,T2)
+railing((-58,110),(-7,110),T1);railing((7,110),(58,110),T1)
+railing((-58,54),(-24.5,54),T1);railing((-13.5,54),(13.5,54),T1);railing((24.5,54),(58,54),T1)
+for x in [-58,58]:railing((x,54),(x,110),T1)
+railing((-52,100),(-7,100),T2);railing((7,100),(52,100),T2)
+railing((-52,58),(-24.5,58),T2);railing((-13.5,58),(13.5,58),T2);railing((24.5,58),(52,58),T2)
+for x in [-52,52]:railing((x,58),(x,100),T2)
+# Bronze vessels on the terrace: deumeu for water against fire, and tripod cauldrons.
+for x in [-46,46]:
+    part('Deumeu',x,T2+.8,96,1.6,2.6,2.6,'5A4A36','metal',tilt=90,shape=2)
+for x in [-54,54]:
+    part('Cauldron',x,T1+1.4,106,1.8,2.4,2.4,'4A3E30','metal',tilt=90,shape=2)
+    for a in range(3):
+        b=a*2*pi/3;rod('Cauldron leg',(x+cos(b)*.9,T1,106+sin(b)*.9),(x+cos(b)*.7,T1+.9,106+sin(b)*.7),.3,'3A3026','metal')
+# The hall itself, after Geunjeongjeon: two storeys outside, one tall room inside.
+hz=77;fy=T2
+part('Hall floor',0,fy+.06,hz,84,.12,30,'6E685C','marble',solid=False)
+lower=fy+15
+for x in [-40,-26,-12,12,26,40]:
+    for z in [63.5,90.5]:
+        part('Foundation stone',x,fy+.3,z,2.8,.6,2.8,'86847C','stone')
+        rod('Great pillar',(x,fy+.5,z),(x,lower,z),2.1,RED)
+for x in [-40,40]:
+    for z in [72.5,81.5]:
+        part('Foundation stone',x,fy+.3,z,2.8,.6,2.8,'86847C','stone')
+        rod('Great pillar',(x,fy+.5,z),(x,lower,z),2.1,RED)
+# Lattice doors fill every bay but the centre front and the two side bays at the back.
+def lattice(x,z,w,h,along_x=True):
+    sx,sz=(w,.12) if along_x else (.12,w)
+    part('Lattice door',x,fy+h/2+.5,z,sx,h,sz,'D9B77A','neon',solid=True)
+    for k in range(-2,3):
+        off=k*w/5
+        part('Lattice bar',x+(off if along_x else 0),fy+h/2+.5,z+(0 if along_x else off),.14 if along_x else .2,h,.2 if along_x else .14,'4A3426',solid=False)
+    for y in [fy+.5+h*.33,fy+.5+h*.66]:part('Lattice bar',x,y,z,sx+.1 if along_x else .2,.14,sz+.1 if not along_x else .2,'4A3426',solid=False)
+    part('Door sill',x,fy+.35,z,sx+.2 if along_x else .5,.7,sz+.2 if not along_x else .5,RED)
+for x0,x1 in [(-40,-26),(-26,-12),(12,26),(26,40)]:lattice((x0+x1)/2,90.5,x1-x0-2.2,9)
+for x0,x1 in [(-40,-26),(26,40)]:lattice((x0+x1)/2,63.5,x1-x0-2.2,9)
+for x in [-40,40]:
+    for z0,z1 in [(63.5,72.5),(72.5,81.5),(81.5,90.5)]:lattice(x,(z0+z1)/2,z1-z0-2.2,9,False)
+for z in [63.5,90.5]:
+    part('Transom',0,(fy+9.5+lower)/2,z,82,lower-fy-9.5,.4,PLASTER,'stone')
+    part('Eave beam',0,lower+.5,z,84,1.2,1.4,GREEN)
+    part('Dancheong band',0,lower-.2,z+(.73 if z>hz else -.73),83,.32,.06,'C9A64A','smooth',solid=False)
+    for x in range(-40,41,4):part('Bracket',x,lower+1.3,z,1.6,.8,2.4,'7F6A50')
+for x in [-40,40]:
+    part('Transom',x,(fy+9.5+lower)/2,hz,.4,lower-fy-9.5,26,PLASTER,'stone')
+    part('Eave beam',x,lower+.5,hz,1.4,1.2,28,GREEN)
+roof(0,lower+1.1,hz,92,40,2);hip(0,lower+1.1,hz,92,40,2)
+upper=lower+12
+part('Upper storey',0,(lower+upper)/2+1,hz,62,upper-lower,18,PLASTER,'stone')
+for x in range(-30,31,6):
+    for z in [hz-9.1,hz+9.1]:part('Upper post',x,(lower+upper)/2+1,z,.7,upper-lower,.5,RED)
+for x in range(-27,28,6):
+    for z in [hz-9.12,hz+9.12]:part('Upper lattice',x,upper-2.5,z,4.4,3.6,.1,'D9B77A','neon',solid=False)
+for z in [hz-9.4,hz+9.4]:part('Upper eave beam',0,upper+1,z,64,1,1,GREEN)
+roof(0,upper+1.3,hz,74,28,1.8);hip(0,upper+1.3,hz,74,28,1.8)
+sign('Grand nameboard','무 영 역',0,upper-2,hz+9.5,12,3.6,'1E2B2C','E8C27A')
+sign('Station nameboard','MUYEONG STATION',0,fy+13.6,90.9,10,1.6)
+# Inside: a high room, an empty throne before the sun, moon and five peaks, and a departure board.
+part('Coffered ceiling',0,lower+.2,hz,79,.5,26,'2C2622')
+for x in range(-36,37,9):part('Ceiling beam',x,lower-.4,hz,.9,.7,26,'5E4532')
+part('Coffer panel',0,lower-.1,hz,20,.12,10,'3E5A4A','smooth',solid=False)
+part('Throne dais',0,fy+.5,66.5,16,1,6,'5E3A2A','wood')
+part('Throne dais',0,fy+1.3,66,10,.6,4,'6E4632','wood')
+part('Throne',0,fy+2.8,65.4,3.2,2.4,2.2,'8A3A2E','wood')
+part('Throne back',0,fy+4.6,64.5,3.6,3.6,.5,'8A3A2E','wood')
+sx,sy,sz=0,fy+7.6,63.75
+part('Screen frame',sx,sy,sz,19,9.4,.3,'3A2A1E','wood')
+part('Screen sky',sx,sy,sz+.18,18,8.6,.06,'2F4F6E','smooth',solid=False)
+for px,s in [(-6.4,4.2),(-3.2,5.4),(0,6.6),(3.2,5.4),(6.4,4.2)]:
+    part('Screen peak',sx+px,sy-4.3+s*.5,sz+.22,s,s,.06,'3E6A5A','smooth',tilt=45,solid=False)
+part('Screen ground',sx,sy-3.7,sz+.26,18,1.2,.06,'2E4A3C','smooth',solid=False)
+part('Screen moon',sx-6.6,sy+2.6,sz+.3,.1,1.6,1.6,'E8E6DA','neon',yaw=90,shape=2,solid=False)
+part('Screen sun',sx+6.6,sy+2.6,sz+.3,.1,1.6,1.6,'C8402E','neon',yaw=90,shape=2,solid=False)
+for px in [-5,5]:part('Screen waterfall',sx+px,sy-1.2,sz+.28,.3,3,.05,'DCE4E6','smooth',solid=False)
+for px in [-8.2,8.2]:
+    rod('Screen pine',(sx+px,sy-4,sz+.3),(sx+px,sy+.8,sz+.3),.4,'8A3A2E')
+    part('Pine crown',sx+px,sy+1,sz+.32,2.2,1.4,.06,'2E5A3E','smooth',solid=False)
+p=part('Throne glow',0,fy+6,67,.4,.4,.4,'F2C07A','neon',solid=False);lamp(p,'E8A66A',20,.9)
+for x in [-7,7]:rod('Board chain',(x,lower,86),(x,fy+13.8,86),.1,'2E2A26','metal')
+sign('Departure board','DEPARTURES   출발\n23:58   CANCELLED\n23:58   CANCELLED\n23:58   ———',0,fy+11.5,86,16,5.4,'141A1A','E8B85A')
+for x in [-24,24]:
+    rod('Lantern chain',(x,lower,hz+2),(x,fy+12,hz+2),.12,'2E2A26','metal')
+    p=part('Paper lantern',x,fy+10.2,hz+2,3,4,3,'FFB875','neon',solid=False);lamp(p,'FFC483',32,1.2)
+    for y in [fy+8.1,fy+10.2,fy+12.3]:part('Lantern trim',x,y,hz+2,3.3,.24,3.3,'482E2D',solid=False)
+for x in [-30,-19,19,30]:
+    for z in [79,86]:
+        part('Bench',x,fy+1.6,z,7,.4,1.8,'805A45','plank')
+        part('Backrest',x,fy+2.5,z+.84,7,1.7,.25,'684D40')
+        for dx in [-2.5,2.5]:part('Bench leg',x+dx,fy+.75,z,.4,1.5,1.2,'454B4E','metal')
+for x in [-39.4,39.4]:sign('Ticket window','매표 TICKETS\n— CLOSED —',x,fy+5.5,hz,7,2.8,'293B3C','D9C49A',yaw=90)
+# Night viewing: warm light thrown up the front of the hall, lanterns hung along the eaves.
+for x in [-30,-10,10,30]:
+    p=part('Uplight',x,T1+.3,103,1,.4,1,'3A3630','metal',solid=False);lamp(p,'FFB46A',30,1.1)
+for x in range(-36,37,12):
+    rod('Eave cord',(x,lower,91.3),(x,lower-2,91.3),.06,'2E2A26','metal')
+    part('Eave lantern',x,lower-2.9,91.3,1.4,1.8,1.4,'E9A766','neon',solid=False)
+for z in range(56,196,16):
+    for x in [-71.2,71.2]:
+        rod('Eave cord',(x,8.1,z),(x,6.9,z),.05,'2E2A26','metal')
+        part('Eave lantern',x,6.2,z,1.1,1.4,1.1,'E9A766','neon',solid=False)
+# Bugaksan stands behind the hall, and ridges close every other side.
+part('Mountain',0,-10,-300,340,340,340,'2E3B40','slate',solid=False,shape=0)
+for i in range(26):
+    a=2*pi*i/26+rng.uniform(-.08,.08)
+    part('Distant ridge',cos(a)*250,-12,70+sin(a)*270,rng.uniform(60,95),rng.uniform(40,80),55,
+         '3D4A50','slate',yaw=rng.uniform(-18,18),tilt=rng.uniform(-17,17),solid=False,shape=0)
+rng=shared_rng
 # Behind the station: a storage shed, crates and drums.
 part('Storage shed',18,4,-46,12,8,8,'4F4740','plank')
 part('Shed roof',18,8.3,-46,13,.6,9,'3A4244','slate')
@@ -313,7 +561,7 @@ for k in range(4):
 note('Note1',37,1.82,-17,20)
 note('Note2',-44,1.08,10,-10)
 # More lanterns so the wider grounds are not one dark field.
-for x,z in [(35,-6),(35,22),(35,-40),(-12,42),(12,42),(-14,-42),(26,-42),(45,40)]:lantern(x,z)
+for x,z in [(35,-6),(35,22),(35,-40),(-16,33),(16,33),(-14,-42),(26,-42),(44,34)]:lantern(x,z)
 group=item(ws,'Folder','Village');ox=420
 ground(176,160,'3E5148');scenery();bounds(78,88,5)
 for z in [-44,44]:part('Wall cap',0,5.18,z,78.8,.52,1.9,'34414B','slate')

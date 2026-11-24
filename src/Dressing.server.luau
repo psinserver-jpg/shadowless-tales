@@ -55,7 +55,8 @@ end
 local trees = assets:FindFirstChild("DeadTrees")
 if trees and #trees:GetChildren() > 0 then
 	local kinds = trees:GetChildren()
-	local function ring(offset, halfX, halfZ, count, maxX, maxZ)
+	local function ring(offset, halfX, halfZ, count, maxX, maxZ, centerZ)
+		centerZ = centerZ or 0
 		local placed = 0
 		while placed < count do
 			local x = rng:NextNumber(-maxX, maxX)
@@ -64,13 +65,14 @@ if trees and #trees:GetChildren() > 0 then
 				local tree = clean(kinds[rng:NextInteger(1, #kinds)]:Clone())
 				local _, size = tree:GetBoundingBox()
 				tree:ScaleTo(tree:GetScale() * rng:NextNumber(15, 27) / size.Y)
-				stand(tree, offset + x, -.4, z, rng:NextNumber(0, math.pi * 2))
+				stand(tree, offset + x, -.4, centerZ + z, rng:NextNumber(0, math.pi * 2))
 				tree.Parent = dressing
 				placed += 1
 			end
 		end
 	end
-	ring(0, 55, 60, 14, 72, 69)
+	-- The station grounds run from the platforms (z -55) to the forecourt gate (z 200).
+	ring(0, 86, 132, 22, 125, 165, 72)
 	ring(420, 46, 50, 16, 84, 76)
 	ring(840, 40, 48, 10, 76, 72)
 end

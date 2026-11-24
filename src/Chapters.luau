@@ -1,7 +1,7 @@
 -- Both chapters are self-contained. The director owns each reader's progress.
 local Chapters = {
 	[0] = {
-		title = "Muyeong Station", number = "Shadowless Tales", offset = 0, startZ = 25,
+		title = "Muyeong Station", number = "Shadowless Tales", offset = 0, startZ = 170,
 		objectives = {"Choose a destination at the ticket counter."},
 		opening = "Two tickets slipped under my door after the last train. Both bore my missing sister’s name.",
 		notes = {
