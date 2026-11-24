@@ -59,7 +59,7 @@ if trees and #trees:GetChildren() > 0 then
 			end
 		end
 	end
-	ring(0, 40, 44, 14, 70, 66)
+	ring(0, 55, 60, 14, 72, 69)
 	ring(420, 46, 50, 16, 84, 76)
 	ring(840, 40, 48, 10, 76, 72)
 end

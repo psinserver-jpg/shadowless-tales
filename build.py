@@ -132,10 +132,10 @@ def tree(x,z,s):
         if pine:
             part('Pine needles',tip[0],tip[1]+.55*s,tip[2],4.2*s,1.16*s,2.65*s,
                  rng.choice(['38473C','344739','405042']),'grass',yaw=degrees(a),tilt=rng.uniform(-9,12),solid=False,shape=0)
-def scenery():
+def scenery(ex=41,ez=48):
     for i in range(41):
         x=rng.uniform(-78,78);z=rng.uniform(-75,75)
-        if abs(x)<41 and abs(z)<48:continue
+        if abs(x)<ex and abs(z)<ez:continue
         tree(x,z,rng.uniform(.87,1.75))
     for i in range(14):
         x=-122+i*19
@@ -171,11 +171,11 @@ prop(camera,'CoordinateFrame','CFrame',frame(0,7,26))
 prop(camera,'CoordinateFrame','Focus',frame(0,7,-5))
 prop(ws,'Ref','CurrentCamera','StationCamera')
 group=item(ws,'Folder','Station');ox=0
-ground(146,140,'304344');bounds(60,68,5);scenery()
+ground(146,140,'304344');bounds(100,110,5);scenery(53,58)
 part('Platform',0,-.04,0,59,.45,67,'676760','stone')
 for x in [-27,-25]:
-    part('Rail',x,.37,0,.17,.24,65,'444952','metal')
-for z in range(-30,33,3):part('Sleeper',-26,.26,z,4,.19,1,'524941')
+    part('Rail',x,.37,0,.17,.24,109,'444952','metal')
+for z in range(-54,55,3):part('Sleeper',-26,.26,z,4,.19,1,'524941')
 for x in range(-20,23,3):part('Warning stripe',x,.25,-22,2,.08,.4,'D8B16B','smooth',solid=False)
 pavilion(0,-6,41,17,10)
 sign('Station nameboard','MUYEONG STATION',0,8.1,2.3,12,2.7)
@@ -214,6 +214,75 @@ for z in range(-31,32,4):
     part('Tactile paving',-20.2,.245,z,1.05,.09,3.9,'AD9259','brick',solid=False)
 for x,z,w,d in [(-5,10,4.8,1.6),(13,12,5,2),(-17,-3,3.6,1.2)]:
     puddle(x,z,w,d,.24)
+# Lobby expansion: the station grounds now run to a waiting hall, an entrance plaza and a closed far platform.
+lrng=Random(55)
+part('Platform',39.75,-.04,0,20.5,.45,109,'676760','stone')
+for z in [-44,44]:part('Platform',0,-.04,z,59,.45,21,'676760','stone')
+part('Ballast',-40,-.02,0,20.5,.3,109,'4A4842','pebble')
+for z in range(-52,53,4):
+    if abs(z)>32:
+        part('Platform curb',-21,.24,z,.72,.18,3.94,'A4A18F','stone')
+        part('Tactile paving',-20.2,.245,z,1.05,.09,3.9,'AD9259','brick',solid=False)
+# Platform 2, closed years ago: a low stone deck across the tracks, weeds and a dead lamp.
+part('Far platform',-43,.5,0,11,1,86,'5C5B55','stone')
+part('Far platform edge',-37.6,1.05,0,.6,.15,86,'8E8C80','stone')
+for i in range(70):
+    part('Weeds',-43+lrng.uniform(-5,5),1.2,lrng.uniform(-42,42),.14,lrng.uniform(.6,1.4),lrng.uniform(.4,.9),lrng.choice(['5B6346','4E5A40','6B6A4C']),'grass',yaw=lrng.uniform(0,180),tilt=lrng.uniform(-15,15),solid=False)
+sign('Closed platform','PLATFORM 2\nNO SERVICE',-44,4.2,-20,6,1.8,'2B2F2E','9C8F78',yaw=90)
+for dz in [-2.4,2.4]:rod('Sign post',(-44,1,-20+dz),(-44,3.4,-20+dz),.18,'3A3A36','metal')
+for z in [-34,6,34]:
+    rod('Dead lamp post',(-45,1,z),(-45,8,z),.3,'3B3D3A','metal')
+    part('Broken lamp shade',-44.4,8,z,1.4,.5,1,'2A2C2B','metal',tilt=-25,solid=False)
+part('Abandoned bench',-46,1.6,15,1.6,.35,6,'5A4A3E','plank',yaw=0,tilt=6)
+part('Abandoned bench back',-46.7,2.4,15,.25,1.5,6,'51443A','plank',tilt=12)
+# Signal on the main line, stuck at red.
+rod('Signal mast',(-22.4,0,-46),(-22.4,9,-46),.32,'2F3130','metal')
+part('Signal head',-22.4,8.6,-46,1.1,2.4,.8,'1A1B1A','metal')
+p=part('Red aspect',-22.4,9.2,-45.58,.6,.6,.1,'D23A2A','neon',solid=False);lamp(p,'FF4A3A',16,1.1)
+part('Dark aspect',-22.4,8.2,-45.58,.6,.6,.1,'232B26','smooth',solid=False)
+# Waiting hall on the east side: benches, a vending machine still lit, a board of missing posters.
+pavilion(39,-20,15,11,7.4)
+part('Hall floor',39,.2,-20,14,.06,10,'5E594F','plank',solid=False)
+for z in [-23,-17]:bench(38.5,z)
+part('Vending machine',46.6,2.6,-24,1.6,5.2,2.6,'7A2E2A','metal')
+p=part('Vending glow',45.78,3.2,-24,.05,3.2,2.0,'D9E6E0','neon',solid=False);lamp(p,'CFE3DD',12,.7)
+for k in range(8):part('Drink can',45.74,2.2+(k//4)*.9,-24.8+(k%4)*.5,.03,.5,.32,lrng.choice(['B83A2E','2E5E9A','D8A23A','3C7A4A']),'smooth',solid=False)
+part('Notice board',46.75,3.6,-15.5,.3,3.2,4.8,'6B5641','wood')
+for k in range(6):
+    part('Missing poster',46.55,2.8+(k//3)*1.5,-17.3+(k%3)*1.6,.04,1.3,1.1,lrng.choice(['DCD3BC','D3C9AE','E3DCC8']),'smooth',solid=False)
+    part('Poster photo',46.52,3.05+(k//3)*1.5,-17.3+(k%3)*1.6,.03,.5,.45,'3A3633','smooth',solid=False)
+sign('Hall sign','WAITING ROOM',39,6.4,-14.2,6,1.1,'293B3C')
+# Phone booth, its handset off the hook.
+part('Phone booth',44,3.6,10,3,7.2,3,'7C2A26','metal',solid=False)
+glass('Booth glass',42.48,3.8,10,.06,5,2.4,.25)
+p=part('Booth light',44,7.05,10,1.2,.12,1.2,'F1E6C4','neon',solid=False);lamp(p,'F1E6C4',10,.8)
+part('Telephone',45.3,4.2,10,.4,1,.7,'1B1B1B','metal',solid=False)
+rod('Hanging cord',(45.1,3.9,10.2),(44.6,1.6,10.4),.05,'111111','metal')
+part('Handset',44.6,1.4,10.4,.25,.25,.8,'1B1B1B','smooth',yaw=30,solid=False)
+# Entrance plaza behind the arrival point: ticket gates, a station pillar, bicycles left overnight.
+for x in [-12,-7,-2,3,8,13]:
+    part('Ticket gate',x,1.6,37,1,3.2,3,'5E6A6A','metal')
+    part('Gate top light',x,3.25,37,.4,.08,.4,'3ACF6A','neon',solid=False)
+    part('Gate flap',x+1.25,1.9,37,1.5,.8,.12,'8C2E2A','smooth',solid=False)
+part('Station pillar',0,6,47,3,12,3,'3E4A4B','stone')
+sign('Pillar sign','무영역\nMUYEONG',0,8,45.4,2.6,3.2,'293B3C','F2DAA9')
+clockface(0,10,48.55)
+for k in range(4):
+    x=18+k*1.6
+    part('Bicycle frame',x,1.4,45,.12,1.0,2.6,'3B4A55','metal',solid=False)
+    for dz in [-1.1,1.1]:part('Bicycle wheel',x,1.0,45+dz,.1,1.9,1.9,'1A1A1A','metal',solid=False,shape=2)
+part('Bike rack',21,.7,45,7.5,.15,.15,'6A6E6A','metal',solid=False)
+# Behind the station: a storage shed, crates and drums.
+part('Storage shed',18,4,-46,12,8,8,'4F4740','plank')
+part('Shed roof',18,8.3,-46,13,.6,9,'3A4244','slate')
+part('Shed door',18,3.2,-41.95,4,6.4,.12,'3A332D','plank',solid=False)
+for k in range(7):
+    part('Crate',lrng.uniform(6,30),.9,lrng.uniform(-52,-38),1.8,1.8,1.8,lrng.choice(['7A6045','6B533C']),'plank',yaw=lrng.uniform(0,90))
+for k in range(4):
+    x,z=lrng.uniform(28,34),lrng.uniform(-52,-44)
+    rod('Oil drum',(x,0,z),(x,2.6,z),1.6,lrng.choice(['4A3F36','5A2E28','3C4A44']),'rust')
+# More lanterns so the wider grounds are not one dark field.
+for x,z in [(35,-6),(35,22),(35,-40),(-12,42),(12,42),(-14,-42),(26,-42),(45,40)]:lantern(x,z)
 group=item(ws,'Folder','Village');ox=420
 ground(176,160,'3E5148');scenery();bounds(78,88,5)
 for z in [-44,44]:part('Wall cap',0,5.18,z,78.8,.52,1.9,'34414B','slate')

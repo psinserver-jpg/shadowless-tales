@@ -27,16 +27,16 @@ local blur = create("BlurEffect", Lighting, {Name = "Dread blur", Size = 0})
 create("DepthOfFieldEffect", Lighting, {Name = "Lens", FarIntensity = .18, FocusDistance = 18, InFocusRadius = 26, NearIntensity = 0})
 
 local looks = {
-	[0] = {ambient = "3E4652", outdoor = "5E6B78", density = .34, haze = 1.6, fog = "9FB0BD", decay = "6E7886", tint = "E8EEF6", sat = -.18, contrast = .06, mist = true},
-	[1] = {ambient = "3A443F", outdoor = "56645C", density = .46, haze = 2.4, fog = "8E9C94", decay = "5C6660", tint = "E6EFE6", sat = -.26, contrast = .08, mist = true},
-	[2] = {ambient = "454C46", outdoor = "5C655E", density = .30, haze = 1.2, fog = "8C9686", decay = "5A6156", tint = "EEF2DF", sat = -.30, contrast = .10, dust = true},
-	[3] = {ambient = "1C1F22", outdoor = "2E3439", density = .22, haze = .8, fog = "4E5A60", decay = "30383C", tint = "F2EBDC", sat = -.22, contrast = .12, dust = true},
+	[0] = {ambient = "3E4652", outdoor = "5E6B78", offset = .08, density = .34, haze = 1.6, fog = "9FB0BD", decay = "6E7886", tint = "E8EEF6", sat = -.18, contrast = .06, mist = true},
+	[1] = {ambient = "3A443F", outdoor = "56645C", offset = .42, density = .74, haze = 4.5, fog = "A6B1AB", decay = "6E7872", tint = "E6EFE6", sat = -.28, contrast = .08, mist = true, fogBank = true},
+	[2] = {ambient = "454C46", outdoor = "5C655E", offset = .08, density = .30, haze = 1.2, fog = "8C9686", decay = "5A6156", tint = "EEF2DF", sat = -.30, contrast = .10, dust = true},
+	[3] = {ambient = "1C1F22", outdoor = "2E3439", offset = .05, density = .22, haze = .8, fog = "4E5A60", decay = "30383C", tint = "F2EBDC", sat = -.22, contrast = .12, dust = true},
 }
 local function applyLook(chapter)
 	local look = looks[chapter] or looks[0]
 	local info = TweenInfo.new(1.6, Enum.EasingStyle.Sine)
 	TweenService:Create(Lighting, info, {Ambient = hex(look.ambient), OutdoorAmbient = hex(look.outdoor)}):Play()
-	TweenService:Create(atmosphere, info, {Density = look.density, Haze = look.haze, Color = hex(look.fog), Decay = hex(look.decay)}):Play()
+	TweenService:Create(atmosphere, info, {Density = look.density, Offset = look.offset, Haze = look.haze, Color = hex(look.fog), Decay = hex(look.decay)}):Play()
 	TweenService:Create(grade, info, {TintColor = hex(look.tint), Saturation = look.sat, Contrast = look.contrast}):Play()
 end
 
@@ -44,12 +44,22 @@ end
 local airBox = create("Part", workspace, {Name = "Air volume", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(70, 1, 70)})
 local mist = create("ParticleEmitter", airBox, {
 	Name = "Ground mist", Texture = "rbxasset://textures/particles/smoke_main.dds", Enabled = false,
-	Color = ColorSequence.new(hex("A9B6BD")), LightInfluence = 1, LightEmission = 0,
+	Color = ColorSequence.new(hex("9AA4AA")), LightInfluence = .3, LightEmission = .1,
 	Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 7), NumberSequenceKeypoint.new(1, 13)}),
 	Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.35, .86), NumberSequenceKeypoint.new(1, 1)}),
 	Lifetime = NumberRange.new(9, 14), Rate = 9, Speed = NumberRange.new(.4, 1.2), SpreadAngle = Vector2.new(180, 8),
 	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-6, 6), Shape = Enum.ParticleEmitterShape.Box,
 	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, EmissionDirection = Enum.NormalId.Top,
+})
+-- Chapter I only: a thick fog bank rolling low between the houses.
+local fogBank = create("ParticleEmitter", airBox, {
+	Name = "Fog bank", Texture = "rbxasset://textures/particles/smoke_main.dds", Enabled = false,
+	Color = ColorSequence.new(hex("9FA9A4")), LightInfluence = .2, LightEmission = .22,
+	Size = NumberSequence.new({NumberSequenceKeypoint.new(0, 14), NumberSequenceKeypoint.new(1, 24)}),
+	Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.3, .5), NumberSequenceKeypoint.new(.7, .55), NumberSequenceKeypoint.new(1, 1)}),
+	Lifetime = NumberRange.new(14, 20), Rate = 18, Speed = NumberRange.new(.3, .9), SpreadAngle = Vector2.new(180, 4),
+	Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-4, 4), Shape = Enum.ParticleEmitterShape.Box,
+	ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -.04, 0),
 })
 local dust = create("ParticleEmitter", airBox, {
 	Name = "Dust motes", Texture = "rbxasset://textures/particles/sparkles_main.dds", Enabled = false,
@@ -179,6 +189,7 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	chapter = newChapter
 	local look = looks[chapter] or looks[0]
 	mist.Enabled = look.mist == true
+	fogBank.Enabled = look.fogBank == true
 	dust.Enabled = look.dust == true
 	if e == "open" then
 		local book = chapters[chapter]
