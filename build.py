@@ -808,6 +808,10 @@ def harvest():
         for folder in store.findall("Item[@class='Folder']"):
             if folder.findtext("Properties/string[@name='Name']")!='ExternalAssets':continue
             strip_scripts(folder)
+            # Non-ASCII part names get re-encoded on every Studio round trip; keep them plain.
+            for name in folder.iter('string'):
+                if name.get('name')=='Name' and name.text and not name.text.isascii():
+                    name.text=' '.join(name.text.encode('ascii','ignore').decode().split()) or 'Part'
             keys={e.text for e in folder.iter('SharedString')}
             pack=E.Element('roblox',version='4');pack.append(folder)
             shared=old.find('SharedStrings')

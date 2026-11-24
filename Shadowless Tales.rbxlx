@@ -858,19 +858,28 @@ RunService.Heartbeat:Connect(function(dt)
 		c.part.Material=if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
 end)
-task.spawn(function()
-	while true do
-		if onTrain then
-			for _,pitch in {.42,.38} do
-				local s=bankSound("Clack",SoundService,{PlaybackSpeed=pitch*2.2,Volume=.3})
-					or create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
-				s:Play();Debris:AddItem(s,2)
-				task.wait(.15)
+-- The recorded wheels run as a loop while you ride; without it, a thump per rail joint.
+local wheels=bankSound("Clack",SoundService,{Name="Wheels",Looped=true,Volume=0})
+if wheels then
+	wheels:Play()
+	RunService.RenderStepped:Connect(function(dt)
+		local want=if onTrain then .38 else 0
+		wheels.Volume+=(want-wheels.Volume)*math.min(1,dt*2)
+	end)
+else
+	task.spawn(function()
+		while true do
+			if onTrain then
+				for _,pitch in {.42,.38} do
+					local s=create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
+					s:Play();Debris:AddItem(s,2)
+					task.wait(.15)
+				end
 			end
+			task.wait(1.1)
 		end
-		task.wait(1.1)
-	end
-end)
+	end)
+end
 
 local serial=0
 signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
@@ -1495,7 +1504,12 @@ RunService.Heartbeat:Connect(function(dt)
 				local z = root.Position.Z - 17
 				kid.Parent = workspace
 				local t0 = os.clock()
-				for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
+				if banked("Footstep") then
+					local run = sfx("Footstep", .35, 1.8, "", 1)
+					task.delay(.85, function() run:Stop() end)
+				else
+					for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
+				end
 				task.delay(.5, function() sfx("ChildLaugh", .45, 1, "rbxasset://sounds/uuhhh.mp3", 1.6) end)
 				task.spawn(function()
 					while os.clock() - t0 &lt; .8 do
@@ -1543,7 +1557,14 @@ RunService.Heartbeat:Connect(function(dt)
 		lastPos = root.Position
 		if step &gt;= 2 and not chasing and not hiding and now - stillSince &gt; 4.5 and now &gt; stepsNext then
 			stepsNext = now + 40
-			for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
+			if banked("Footstep") then
+				-- One recorded approach, swelling as it comes closer.
+				local steps = sfx("Footstep", .15, .85, "", 1)
+				TweenService:Create(steps, TweenInfo.new(1.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Volume = .7}):Play()
+				task.delay(2.1, function() steps:Stop() end)
+			else
+				for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
+			end
 			task.delay(1.9, function() shakeUntil = os.clock() + .3 end)
 		end
 		-- The figure in the fog.
@@ -6533,7 +6554,7 @@ signal:FireServer("ready")
 							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 							<bool name="DefinesCapabilities">false</bool>
 							<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-							<string name="Name">Torso Ã°ÂÂ¡Âª on</string>
+							<string name="Name">Torso on</string>
 							<BinaryString name="SerializedOverrides" />
 							<int64 name="SourceAssetId">-1</int64>
 							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
@@ -9346,7 +9367,7 @@ signal:FireServer("ready")
 							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 							<bool name="DefinesCapabilities">false</bool>
 							<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-							<string name="Name">Head Ã°ÂÂ¡Âª Handle</string>
+							<string name="Name">Head Handle</string>
 							<BinaryString name="SerializedOverrides" />
 							<int64 name="SourceAssetId">-1</int64>
 							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
@@ -9390,7 +9411,7 @@ signal:FireServer("ready")
 							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 							<bool name="DefinesCapabilities">false</bool>
 							<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-							<string name="Name">Head Ã°ÂÂ¡Âª eye</string>
+							<string name="Name">Head eye</string>
 							<BinaryString name="SerializedOverrides" />
 							<int64 name="SourceAssetId">-1</int64>
 							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
@@ -9434,7 +9455,7 @@ signal:FireServer("ready")
 							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
 							<bool name="DefinesCapabilities">false</bool>
 							<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-							<string name="Name">Head Ã°ÂÂ¡Âª mask</string>
+							<string name="Name">Head mask</string>
 							<BinaryString name="SerializedOverrides" />
 							<int64 name="SourceAssetId">-1</int64>
 							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
@@ -16173,37 +16194,6 @@ AABUaXRsZQILAAAASG9ycm9yIFJhY2U=</BinaryString>
 						<UniqueId name="UniqueId">48a552bb81a253340b16931c00029779</UniqueId>
 					</Properties>
 				</Item>
-				<Item class="Sound" referent="RBX90005a2f185d4a4b999e509d02ec6a15">
-					<Properties>
-						<bool name="AcousticSimulationEnabled">true</bool>
-						<Content name="AudioContent">
-							<uri>rbxassetid://9043356686</uri>
-						</Content>
-						<NumberRange name="LoopRegion">0 60000 </NumberRange>
-						<bool name="Looped">false</bool>
-						<bool name="PlayOnRemove">false</bool>
-						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
-						<bool name="PlaybackRegionsEnabled">false</bool>
-						<float name="PlaybackSpeed">1</float>
-						<bool name="Playing">false</bool>
-						<float name="RollOffMaxDistance">10000</float>
-						<float name="RollOffMinDistance">10</float>
-						<token name="RollOffMode">0</token>
-						<Ref name="SoundGroup">null</Ref>
-						<double name="TimePosition">0</double>
-						<float name="Volume">0.5</float>
-						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAgsAAABBUE1PZmZpY2lhbAgAAABEdXJhdGlvbgYAAAAAAAAUQAUA
-AABUaXRsZQIUAAAAU0NSRUFNSU5HIEJFTkRFUlMgMDM=</BinaryString>
-						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-						<bool name="DefinesCapabilities">false</bool>
-						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-						<string name="Name">Scream</string>
-						<BinaryString name="SerializedOverrides" />
-						<int64 name="SourceAssetId">-1</int64>
-						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
-						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002977a</UniqueId>
-					</Properties>
-				</Item>
 				<Item class="Sound" referent="RBX625ac6f9e7c54f7595c322edf521797f">
 					<Properties>
 						<bool name="AcousticSimulationEnabled">true</bool>
@@ -16233,37 +16223,6 @@ AABUaXRsZQIaAAAAQmVhdXRpZnVsIEhvcnJvciBTdGluZ2VyIDM=</BinaryString>
 						<int64 name="SourceAssetId">-1</int64>
 						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002977b</UniqueId>
-					</Properties>
-				</Item>
-				<Item class="Sound" referent="RBXe220c641359b484d84d85e4530b48982">
-					<Properties>
-						<bool name="AcousticSimulationEnabled">true</bool>
-						<Content name="AudioContent">
-							<uri>rbxassetid://9113984056</uri>
-						</Content>
-						<NumberRange name="LoopRegion">0 60000 </NumberRange>
-						<bool name="Looped">false</bool>
-						<bool name="PlayOnRemove">false</bool>
-						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
-						<bool name="PlaybackRegionsEnabled">false</bool>
-						<float name="PlaybackSpeed">1</float>
-						<bool name="Playing">false</bool>
-						<float name="RollOffMaxDistance">10000</float>
-						<float name="RollOffMinDistance">10</float>
-						<token name="RollOffMode">0</token>
-						<Ref name="SoundGroup">null</Ref>
-						<double name="TimePosition">0</double>
-						<float name="Volume">0.5</float>
-						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAg8AAABQcm9Tb3VuZEVmZmVjdHMIAAAARHVyYXRpb24GAAAAAAAA
-FEAFAAAAVGl0bGUCHAAAAENyZWF0dXJlIE1vbnN0ZXIgQnJlYXRoaW5nIDM=</BinaryString>
-						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
-						<bool name="DefinesCapabilities">false</bool>
-						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
-						<string name="Name">Breath</string>
-						<BinaryString name="SerializedOverrides" />
-						<int64 name="SourceAssetId">-1</int64>
-						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
-						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002977c</UniqueId>
 					</Properties>
 				</Item>
 				<Item class="Sound" referent="RBX01d57421068745199185681e2e5f0f7b">
@@ -16481,6 +16440,192 @@ AEAFAAAAVGl0bGUCGgAAAE1hZ2ljIEdsb3dzIENoaW1pbmcgSGl0cyAy</BinaryString>
 						<int64 name="SourceAssetId">-1</int64>
 						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						<UniqueId name="UniqueId">48a552bb81a253340b16931c00029783</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX92582121ac474f309aa19335d82b3bde">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://115260298016134</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAAChABQAAAFRpdGxlAhEAAABOaWdodCB0cmFpbiBjYWJpbg==</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">AmbTrain</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c95c</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBXae463c49a43545c4a78f4778d91e0891">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://124982008285668</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAABBABQAAAFRpdGxlAgkAAABIZWFydGJlYXQ=</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Heartbeat</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c95d</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX1a73c5ec5082408aa069f9961b3371dd">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://137507057186846</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAABhABQAAAFRpdGxlAgwAAABUcmFpbiB3aGVlbHM=</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Clack</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c95e</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX25c558397a754c098ec06ab73468bd7e">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://131505858113536</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAAAhABQAAAFRpdGxlAhIAAABXZXQgYmFyZSBmb290c3RlcHM=</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Footstep</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c95f</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX60584c53efac49368f0dc74e17adb0e5">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://117166201612458</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAAAhABQAAAFRpdGxlAgwAAABHaG9zdCBzaHJpZWs=</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Scream</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c960</UniqueId>
+					</Properties>
+				</Item>
+				<Item class="Sound" referent="RBX0d2d376ef66c49e986f0f26005b48120">
+					<Properties>
+						<bool name="AcousticSimulationEnabled">true</bool>
+						<Content name="AudioContent">
+							<uri>rbxassetid://75111561923670</uri>
+						</Content>
+						<NumberRange name="LoopRegion">0 60000 </NumberRange>
+						<bool name="Looped">false</bool>
+						<bool name="PlayOnRemove">false</bool>
+						<NumberRange name="PlaybackRegion">0 60000 </NumberRange>
+						<bool name="PlaybackRegionsEnabled">false</bool>
+						<float name="PlaybackSpeed">1</float>
+						<bool name="Playing">false</bool>
+						<float name="RollOffMaxDistance">10000</float>
+						<float name="RollOffMinDistance">10</float>
+						<token name="RollOffMode">0</token>
+						<Ref name="SoundGroup">null</Ref>
+						<double name="TimePosition">0</double>
+						<float name="Volume">0.5</float>
+						<BinaryString name="AttributesSerialize">AwAAAAcAAABDcmVhdG9yAhYAAABIaWdnc2ZpZWxkIChnZW5lcmF0ZWQpCAAAAER1cmF0aW9u
+BgAAAAAAABRABQAAAFRpdGxlAg8AAABHaG9zdCBicmVhdGhpbmc=</BinaryString>
+						<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+						<bool name="DefinesCapabilities">false</bool>
+						<UniqueId name="HistoryId">00000000000000000000000000000000</UniqueId>
+						<string name="Name">Breath</string>
+						<BinaryString name="SerializedOverrides" />
+						<int64 name="SourceAssetId">-1</int64>
+						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+						<UniqueId name="UniqueId">48a552bb81a253340b16931c0002c961</UniqueId>
 					</Properties>
 				</Item>
 			</Item>

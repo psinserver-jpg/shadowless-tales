@@ -580,7 +580,12 @@ RunService.Heartbeat:Connect(function(dt)
 				local z = root.Position.Z - 17
 				kid.Parent = workspace
 				local t0 = os.clock()
-				for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
+				if banked("Footstep") then
+					local run = sfx("Footstep", .35, 1.8, "", 1)
+					task.delay(.85, function() run:Stop() end)
+				else
+					for i = 0, 5 do task.delay(i * .13, function() sfx("Footstep", .3, 1.4, "rbxasset://sounds/action_jump_land.mp3", 1.1) end) end
+				end
 				task.delay(.5, function() sfx("ChildLaugh", .45, 1, "rbxasset://sounds/uuhhh.mp3", 1.6) end)
 				task.spawn(function()
 					while os.clock() - t0 < .8 do
@@ -628,7 +633,14 @@ RunService.Heartbeat:Connect(function(dt)
 		lastPos = root.Position
 		if step >= 2 and not chasing and not hiding and now - stillSince > 4.5 and now > stepsNext then
 			stepsNext = now + 40
-			for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
+			if banked("Footstep") then
+				-- One recorded approach, swelling as it comes closer.
+				local steps = sfx("Footstep", .15, .85, "", 1)
+				TweenService:Create(steps, TweenInfo.new(1.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Volume = .7}):Play()
+				task.delay(2.1, function() steps:Stop() end)
+			else
+				for i = 0, 3 do task.delay(i * .45, function() sfx("Footstep", .15 + i * .15, .85, "rbxasset://sounds/action_jump_land.mp3", .7) end) end
+			end
 			task.delay(1.9, function() shakeUntil = os.clock() + .3 end)
 		end
 		-- The figure in the fog.

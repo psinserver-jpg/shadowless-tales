@@ -396,19 +396,28 @@ RunService.Heartbeat:Connect(function(dt)
 		c.part.Material=if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
 end)
-task.spawn(function()
-	while true do
-		if onTrain then
-			for _,pitch in {.42,.38} do
-				local s=bankSound("Clack",SoundService,{PlaybackSpeed=pitch*2.2,Volume=.3})
-					or create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
-				s:Play();Debris:AddItem(s,2)
-				task.wait(.15)
+-- The recorded wheels run as a loop while you ride; without it, a thump per rail joint.
+local wheels=bankSound("Clack",SoundService,{Name="Wheels",Looped=true,Volume=0})
+if wheels then
+	wheels:Play()
+	RunService.RenderStepped:Connect(function(dt)
+		local want=if onTrain then .38 else 0
+		wheels.Volume+=(want-wheels.Volume)*math.min(1,dt*2)
+	end)
+else
+	task.spawn(function()
+		while true do
+			if onTrain then
+				for _,pitch in {.42,.38} do
+					local s=create("Sound",SoundService,{SoundId="rbxasset://sounds/action_jump_land.mp3",PlaybackSpeed=pitch,Volume=.22})
+					s:Play();Debris:AddItem(s,2)
+					task.wait(.15)
+				end
 			end
+			task.wait(1.1)
 		end
-		task.wait(1.1)
-	end
-end)
+	end)
+end
 
 local serial=0
 signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
