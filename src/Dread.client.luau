@@ -262,7 +262,7 @@ local beds = {
 }
 if not banked("AmbStation") and banked("AmbVillage") then beds[0]:Destroy() beds[0] = loop("AmbVillage", "", 1) end
 local bedLevel = {[0] = .35, [1] = .45, [2] = .4, [3] = .45}
-local chaseTrack = banked("Chase") and loop("Chase", "", 1)
+-- No chase music: the drone, heartbeat and breathing carry the chase.
 
 -- State -----------------------------------------------------------------
 local chapter, finished = 0, false
@@ -906,10 +906,6 @@ RunService:BindToRenderStep("MuyeongDread", Enum.RenderPriority.Camera.Value + 2
 		local want = if index == chapter and not finished then bedLevel[index] * (1 - intensity * .6) else 0
 		bed.Volume += (want - bed.Volume) * fade
 	end
-	if chaseTrack then
-		local want = if chasing then .55 else 0
-		chaseTrack.Volume += (want - chaseTrack.Volume) * (1 - math.exp(-(if chasing then 3 else .8) * dt))
-	end
 	local now0 = os.clock()
 	if not scaring then
 		cam.FieldOfView = baseFov - intensity * 9
@@ -924,12 +920,12 @@ RunService:BindToRenderStep("MuyeongDread", Enum.RenderPriority.Camera.Value + 2
 	end
 
 	local now = os.clock()
-	-- Chase: a stinger when it starts hunting, then pounding drums until it loses you.
+	-- Chase: a stinger when it starts hunting; drums only stand in for a missing heartbeat.
 	if chasing and not wasChasing then
 		sfx("Stinger", .9, 1, "rbxasset://sounds/electronicpingshort.wav", .3)
 	end
 	wasChasing = chasing
-	if chasing and not chaseTrack and now > drumAt then
+	if chasing and not banked("Heartbeat") and now > drumAt then
 		drumAt = now + .33
 		drumBeat += 1
 		sound("rbxasset://sounds/action_jump_land.mp3", if drumBeat % 4 == 0 then .3 elseif drumBeat % 2 == 0 then .38 else .5, .5)
