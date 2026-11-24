@@ -28,7 +28,7 @@ create("DepthOfFieldEffect", Lighting, {Name = "Lens", FarIntensity = .18, Focus
 
 local looks = {
 	[0] = {ambient = "3E4652", outdoor = "5E6B78", offset = .08, density = .34, haze = 1.6, fog = "9FB0BD", decay = "6E7886", tint = "E8EEF6", sat = -.18, contrast = .06, mist = true},
-	[1] = {ambient = "3A443F", outdoor = "56645C", offset = .1, density = .5, haze = 2.4, fog = "A3ADA8", decay = "5E6863", tint = "E6EFE6", sat = -.28, contrast = .08, fogField = true},
+	[1] = {ambient = "3A443F", outdoor = "56645C", offset = .08, density = .4, haze = 1.7, fog = "A3ADA8", decay = "5E6863", tint = "E6EFE6", sat = -.28, contrast = .08, fogField = true},
 	[2] = {ambient = "454C46", outdoor = "5C655E", offset = .08, density = .30, haze = 1.2, fog = "8C9686", decay = "5A6156", tint = "EEF2DF", sat = -.30, contrast = .10, dust = true},
 	[3] = {ambient = "1C1F22", outdoor = "2E3439", offset = .05, density = .22, haze = .8, fog = "4E5A60", decay = "30383C", tint = "F2EBDC", sat = -.22, contrast = .12, dust = true},
 }
@@ -96,20 +96,20 @@ local function buildFogField()
 			local n = math.noise(gx * .07, gz * .07, 3.1) * .5 + .5
 			local near = Vector3.new(gx + 23, 0, gz - 5).Magnitude < 14 -- thicker around the well
 			-- Sharp contrast between cells: clear pockets next to thick banks.
-			local rate = (if n < .38 then .04 else .12 + (n - .38) * 2.2) * (if near then 1.8 else 1)
-			feed(fogEmitter(holder(Vector3.new(ox + gx, 1.1, gz), Vector3.new(12, 1.6, 12)), {6, 12}, .86 - n * .06, rate, {16, 26}, wind), rate)
+			local rate = (if n < .38 then .03 else .08 + (n - .38) * 1.3) * (if near then 1.5 else 1)
+			feed(fogEmitter(holder(Vector3.new(ox + gx, 1.1, gz), Vector3.new(12, 1.6, 12)), {7, 13}, .92 - n * .04, rate, {16, 26}, wind), rate)
 		end
 	end
 	-- Thin wisps drifting at head height.
 	for i = 1, 10 do
 		local x, z = math.random(-34, 34), math.random(-38, 38)
-		feed(fogEmitter(holder(Vector3.new(ox + x, 4.5, z), Vector3.new(10, 2, 10)), {9, 16}, .9, .35, {18, 28}, wind * 1.4), .35)
+		feed(fogEmitter(holder(Vector3.new(ox + x, 4.5, z), Vector3.new(10, 2, 10)), {9, 16}, .95, .25, {18, 28}, wind * 1.4), .25)
 	end
 	-- Distant banks beyond the walls, layering the dark treeline.
 	for i = 0, 13 do
 		local a = i / 14 * math.pi * 2
 		local pos = Vector3.new(ox + math.cos(a) * 58, 3, math.sin(a) * 60)
-		feed(fogEmitter(holder(pos, Vector3.new(24, 4, 24)), {24, 38}, .74, .3, {22, 34}, wind, "A9B3AE"), .3)
+		feed(fogEmitter(holder(pos, Vector3.new(24, 4, 24)), {24, 38}, .84, .25, {22, 34}, wind, "A9B3AE"), .25)
 	end
 	return folder
 end
