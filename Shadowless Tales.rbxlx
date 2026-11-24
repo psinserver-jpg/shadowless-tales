@@ -1276,6 +1276,42 @@ end
 local bangedLockers, dashed = {}, false
 local creepStage, creepNext, creepFig = 0, 0, nil
 local shakeUntil = 0
+-- Chapter I state.
+local knocked, wellCalled, songSung = {}, false, false
+local fogFig, fogFigNext, fogFigSeen = nil, 0, 0
+local stillSince, lastPos, stepsNext = 0, nil, 0
+local lanternNext, villageLanterns = 0, nil
+local function clearFogFig()
+	if fogFig then fogFig:Destroy() end
+	fogFig, fogFigSeen = nil, 0
+end
+local function lanternsOf()
+	if villageLanterns then return villageLanterns end
+	villageLanterns = {}
+	local village = workspace:FindFirstChild("Village")
+	if village then
+		for _, d in village:GetDescendants() do
+			if d:IsA("PointLight") and d.Parent.Name == "Paper lantern" then table.insert(villageLanterns, d) end
+		end
+	end
+	return villageLanterns
+end
+-- A figure stands at the edge of the fog, watching. Walk toward it and it is gone.
+local function spawnFogFigure(root)
+	local cam = workspace.CurrentCamera
+	local look = cam.CFrame.LookVector
+	look = Vector3.new(look.X, 0, look.Z)
+	if look.Magnitude &lt; .1 then return end
+	local side = Vector3.new(-look.Z, 0, look.X) * (math.random() - .5) * 14
+	local at = root.Position + look.Unit * 24 + side
+	local ox = chapters[1].offset
+	at = Vector3.new(math.clamp(at.X, ox - 34, ox + 34), 0, math.clamp(at.Z, -40, 40))
+	fogFig = shadowFigure(1)
+	if not fogFig then return end
+	local toward = Vector3.new(root.Position.X - at.X, 0, root.Position.Z - at.Z)
+	fogFig:PivotTo(CFrame.lookAt(at, at + toward.Unit) * CFrame.Angles(0, 0, .1))
+	fogFig.Parent = workspace
+end
 local function clearCreep()
 	if creepFig then creepFig:Destroy() end
 	creepFig, creepStage = nil, 0
@@ -1338,6 +1374,75 @@ RunService.Heartbeat:Connect(function(dt)
 			end
 		end
 	end
+	if chapter == 1 then
+		local ox = chapters[1].offset
+		local village = workspace:FindFirstChild("Village")
+		-- Wardrobes knock from the inside as you pass, about one in three.
+		if village and step &gt;= 2 and not hiding then
+			for _, spot in village:GetChildren() do
+				if spot.Name == "Hiding place" and not knocked[spot] and (spot.Position - root.Position).Magnitude &lt; 6.5 then
+					knocked[spot] = true
+					if math.random() &lt; .4 then
+						for i = 0, 2 do task.delay(i * .22, function() sound("rbxasset://sounds/action_jump_land.mp3", .55, .45) end) end
+						whisper("...let me out.", 1.8, "BFC7C4")
+					end
+				end
+			end
+		end
+		-- The well calls when you come close, once: your sister's voice.
+		local well = Vector3.new(ox - 23, root.Position.Y, 5)
+		if not wellCalled and (well - root.Position).Magnitude &lt; 11 then
+			wellCalled = true
+			sound("rbxasset://sounds/uuhhh.mp3", .9, .18)
+			whisper("Unni...? I'm down here.", 3.2, "C9D6DA")
+		end
+		-- After the bells, a children's song drifts out of the fog.
+		if step &gt;= 3 and not songSung then
+			songSung = true
+			task.delay(3, function() whisper("♪ A bird flew down to drink the water... ♪", 4, "C9D6DA") end)
+		end
+		-- Stand still too long and wet footsteps stop right behind you.
+		if lastPos and (root.Position - lastPos).Magnitude &gt; .3 then stillSince = now end
+		lastPos = root.Position
+		if step &gt;= 2 and not chasing and not hiding and now - stillSince &gt; 4.5 and now &gt; stepsNext then
+			stepsNext = now + 40
+			for i = 0, 3 do task.delay(i * .45, function() sound("rbxasset://sounds/action_jump_land.mp3", .7, .18 + i * .12) end) end
+			task.delay(1.9, function() shakeUntil = os.clock() + .3 end)
+		end
+		-- The figure in the fog.
+		if fogFig then
+			local d = (fogFig:GetPivot().Position - root.Position)
+			d = Vector3.new(d.X, 0, d.Z).Magnitude
+			local look = workspace.CurrentCamera.CFrame.LookVector
+			local to = (fogFig:GetPivot().Position - workspace.CurrentCamera.CFrame.Position).Unit
+			if look:Dot(to) &gt; .85 then fogFigSeen += .25 end
+			if d &lt; 13 or fogFigSeen &gt; 2.5 then
+				clearFogFig()
+				sound("rbxasset://sounds/uuhhh.mp3", .45, .25)
+				fogFigNext = now + 35 + math.random() * 20
+			end
+		elseif now &gt; fogFigNext and not chasing and not hiding then
+			fogFigNext = now + 30
+			spawnFogFigure(root)
+		end
+		-- Once the gate opens, the lanterns behind you go out one by one.
+		if step &gt;= 3 and now &gt; lanternNext then
+			lanternNext = now + 1.6
+			local gate = Vector3.new(ox, root.Position.Y, 38)
+			local mine = (gate - root.Position).Magnitude
+			for _, light in lanternsOf() do
+				local pos = light.Parent.Position
+				if light.Enabled and (gate - pos).Magnitude &gt; mine + 6 then
+					light.Enabled = false
+					light.Parent.Material = Enum.Material.SmoothPlastic
+					sound("rbxasset://sounds/action_jump_land.mp3", 1.8, .12)
+					break
+				end
+			end
+		end
+	elseif fogFig then
+		clearFogFig()
+	end
 	-- The train: each time the carriage goes dark, a shadow stands a little closer.
 	if chapter == 3 and step &gt;= 3 and not hiding and now &gt; creepNext then
 		local train = workspace:FindFirstChild("Train")
@@ -1390,6 +1495,9 @@ if RunService:IsStudio() then
 			task.delay(1.3, function() glimpse(Vector3.new(chapters[2].offset, .2, -30), 1.6) end)
 		elseif name == "heads" then turnHeads()
 		elseif name == "chalk" then chalkboard("WHO IS MISSING?")
+		elseif name == "fogfig" then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root then clearFogFig() spawnFogFigure(root) end
 		elseif name == "intercom" then intercom("...next stop... Muyeong. ...Muyeong. ...Muyeong.", 4.5)
 		elseif name == "shadow" then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -1500,6 +1608,13 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	end
 	if e == "open" then
 		bangedLockers, dashed = {}, false
+		knocked, wellCalled, songSung = {}, false, false
+		clearFogFig()
+		fogFigNext = os.clock() + 14
+		for _, light in lanternsOf() do
+			light.Enabled = true
+			light.Parent.Material = Enum.Material.Neon
+		end
 		clearCreep()
 		creepNext = 0
 		if chalk then chalk.Text = "" end
