@@ -612,7 +612,7 @@ for px in [-5,5]:part('Screen waterfall',sx+px,sy-1.2,sz+.28,.3,3,.05,'DCE4E6','
 for px in [-8.2,8.2]:
     rod('Screen pine',(sx+px,sy-4,sz+.3),(sx+px,sy+.8,sz+.3),.4,'8A3A2E')
     part('Pine crown',sx+px,sy+1,sz+.32,2.2,1.4,.06,'2E5A3E','smooth',solid=False)
-p=part('Throne glow',0,fy+6,67,.4,.4,.4,'F2C07A','neon',solid=False);lamp(p,'E8A66A',20,.9)
+p=part('Throne glow',0,fy+6,67,.4,.4,.4,'F2C07A','neon',solid=False);prop(p,'float','Transparency',1);lamp(p,'E8A66A',20,.9)
 for x in [-7,7]:rod('Board chain',(x,lower,86),(x,fy+13.8,86),.1,'2E2A26','metal')
 sign('Departure board','DEPARTURES   출발\n23:58   CANCELLED\n23:58   CANCELLED\n23:58   ———',0,fy+11.5,86,16,5.4,'141A1A','E8B85A')
 for x in [-24,24]:

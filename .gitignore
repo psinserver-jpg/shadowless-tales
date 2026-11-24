@@ -3,3 +3,6 @@
 *.rbxl.lock
 # Local search index
 docs/index.bleve/
+# Meshy task records carry signed download URLs
+assets/meshy/**/*.json
+assets/meshy/*.json
