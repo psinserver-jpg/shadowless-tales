@@ -155,8 +155,7 @@ if palace and station then
 		place("pine", spot[1] + rng:NextNumber(-3, 3), -.4, spot[2] + rng:NextNumber(-3, 3), rng:NextNumber(0, math.pi * 2), rng:NextNumber(22, 30))
 	end
 
-	-- What was left behind: a cart abandoned in a corner of the court, and a fallen stone lantern.
-	place("palanquin", -54, 0, 172, face + 2.3, 5.5)
+	-- What was left behind: fallen stone lanterns in the court.
 	place("brokenlantern", 40, 0, 140, rng:NextNumber(0, math.pi * 2), nil, 5)
 	place("brokenlantern", -38, 0, 134, rng:NextNumber(0, math.pi * 2), nil, 4)
 end
