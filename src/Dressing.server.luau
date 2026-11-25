@@ -102,7 +102,8 @@ if palace and station then
 		return model
 	end
 	local T1, T2, fy, hz = 1.2, 2.4, 2.4, 77
-	local face = math.rad(palace:GetAttribute("FrontYaw") or 0)
+	-- Meshy models come in facing -Z, so turn them half round to put their fronts toward +Z.
+	local face = math.rad(palace:GetAttribute("FrontYaw") or 180)
 
 	-- Haechi guard the inside of the gate, looking up the royal way toward the hall.
 	local haechiParts = {["Haechi plinth"] = true, ["Haechi body"] = true, ["Haechi chest"] = true, ["Haechi head"] = true, ["Haechi mane"] = true, ["Haechi horn"] = true}
