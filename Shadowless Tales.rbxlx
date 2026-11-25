@@ -682,6 +682,7 @@ local head=create("Frame",gui,{Position=UDim2.fromOffset(26,18),Size=UDim2.new(.
 create("UISizeConstraint",head,{MaxSize=Vector2.new(470,72)})
 create("Frame",head,{Position=UDim2.fromOffset(0,3),Size=UDim2.fromOffset(2,50),BackgroundColor3=blood,BorderSizePixel=0})
 local chapterLabel=text(head,"무영야담",UDim2.fromOffset(14,0),UDim2.new(1,-14,0,18),14,blood,Enum.Font.SourceSansBold)
+chapterLabel.TextColor3=Color3.fromRGB(224,58,52);chapterLabel.TextStrokeTransparency=.15
 local goal=text(head,"",UDim2.fromOffset(14,20),UDim2.new(1,-14,0,48),20)
 goal.TextYAlignment=Enum.TextYAlignment.Top
 goal:GetPropertyChangedSignal("Text"):Connect(function() fadeIn(goal,.9) end)
@@ -1141,9 +1142,14 @@ end
 local veil=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=20})
 local queuePanel=create("Frame",gui,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,16),Size=UDim2.fromOffset(380,128),BackgroundTransparency=1,Visible=false,ZIndex=8})
 local queueTitle=text(queuePanel,"",UDim2.fromOffset(0,0),UDim2.new(1,0,0,20),15,blood,Enum.Font.SourceSansBold)
+queueTitle.TextColor3=Color3.fromRGB(224,58,52);queueTitle.TextStrokeTransparency=.15
 for _,side in {0,1} do
-	local rule=create("Frame",queuePanel,{AnchorPoint=Vector2.new(side,.5),Position=UDim2.new(side,0,0,10),Size=UDim2.fromOffset(56,1),BackgroundColor3=blood,BorderSizePixel=0})
+	local rule=create("Frame",queuePanel,{AnchorPoint=Vector2.new(1-side,.5),Position=UDim2.new(.5,0,0,10),Size=UDim2.fromOffset(56,1),BackgroundColor3=blood,BorderSizePixel=0})
 	create("UIGradient",rule,{Transparency=NumberSequence.new(if side==0 then 1 else 0,if side==0 then 0 else 1)})
+	queueTitle:GetPropertyChangedSignal("TextBounds"):Connect(function()
+		local half=queueTitle.TextBounds.X/2+10
+		rule.Position=UDim2.new(.5,if side==0 then -half else half,0,10)
+	end)
 end
 local queueCount=text(queuePanel,"",UDim2.fromOffset(0,22),UDim2.new(1,0,0,44),36,paper,Enum.Font.Antique)
 local queueRiders=text(queuePanel,"",UDim2.fromOffset(0,66),UDim2.new(1,0,0,20),15,dim)
