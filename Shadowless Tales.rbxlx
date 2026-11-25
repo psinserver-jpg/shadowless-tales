@@ -234,6 +234,16 @@ signal.OnServerEvent:Connect(function(p,cmd,arg)
 		s.dark = not arg
 	elseif cmd=="unhide" and s.hidden then
 		release(p,s)
+	elseif cmd=="join" and s.chapter==0 and not s.hidden and not s.leaving and (arg==1 or arg==2 or arg==3) then
+		-- Walk under a gate from the card list: stand in the middle of its stone.
+		local zone=workspace.Station:FindFirstChild("Departure"..arg)
+		if zone and rootOf(p) then
+			s.away=nil
+			local at=zone.Position
+			-- The way under a gate runs across the court, toward the royal way.
+			local toward=if at.X&lt;0 then 1 else -1
+			p.Character:PivotTo(CFrame.lookAt(Vector3.new(at.X,3,at.Z),Vector3.new(at.X+toward*10,3,at.Z)))
+		end
 	elseif cmd=="leave" and s.gate then
 		-- Step back out toward the royal way and stay out of the queue for a moment.
 		local zone=workspace.Station:FindFirstChild("Departure"..s.gate)
@@ -387,6 +397,16 @@ end
 task.spawn(function()
 	while true do
 		task.wait(.2)
+		-- Everyone in the court sees every gate: who stands under it and how long is left.
+		local board={}
+		for n,gate in gates do
+			local count=0
+			for _,s in sessions do if s.gate==n then count+=1 end end
+			board[n]={count=count,left=if gate.ends then math.max(0,gate.ends-time()) else nil}
+		end
+		for p,s in sessions do
+			if s.chapter==0 then signal:FireClient(p,"gates",board) end
+		end
 		for n,gate in gates do
 			local riders={}
 			for p,s in sessions do
@@ -665,12 +685,14 @@ end
 -- A control hint: a square key cap, then what it does.
 local function keycap(parent,key,label,pos,fn)
 	local b=create("TextButton",parent,{Text="",AutoLocalize=false,Position=pos,Size=UDim2.fromOffset(150,30),BackgroundTransparency=1,AutoButtonColor=false})
-	local cap=create("Frame",b,{Position=UDim2.fromOffset(0,2),Size=UDim2.fromOffset(26,26),BackgroundColor3=ink,BackgroundTransparency=.3,BorderSizePixel=0})
+	-- Long key names (Shift) get a wider cap, as on a real keyboard.
+	local wide=math.max(26,utf8.len(key)*9+8)
+	local cap=create("Frame",b,{Position=UDim2.fromOffset(0,2),Size=UDim2.fromOffset(wide,26),BackgroundColor3=ink,BackgroundTransparency=.3,BorderSizePixel=0})
 	create("UICorner",cap,{CornerRadius=UDim.new(0,3)})
 	local stroke=create("UIStroke",cap,{Color=paper,Transparency=.4,Thickness=1})
-	local k=text(cap,key,UDim2.fromScale(0,0),UDim2.fromScale(1,1),14,paper,Enum.Font.GothamBold)
+	local k=text(cap,key,UDim2.fromScale(0,0),UDim2.fromScale(1,1),if wide&gt;26 then 12 else 14,paper,Enum.Font.GothamBold)
 	k.TextXAlignment=Enum.TextXAlignment.Center
-	local l=text(b,label,UDim2.fromOffset(36,0),UDim2.new(1,-36,1,0),16,dim)
+	local l=text(b,label,UDim2.fromOffset(wide+10,0),UDim2.new(1,-wide-10,1,0),16,dim)
 	b.MouseEnter:Connect(function() stroke.Color=blood;stroke.Transparency=0;l.TextColor3=paper end)
 	b.MouseLeave:Connect(function() stroke.Color=paper;stroke.Transparency=.4;l.TextColor3=dim end)
 	b.Activated:Connect(fn)
@@ -688,8 +710,8 @@ goal.TextYAlignment=Enum.TextYAlignment.Top
 goal:GetPropertyChangedSignal("Text"):Connect(function() fadeIn(goal,.9) end)
 
 -- What the story says: a subtitle low in the frame over a soft dark band.
-local narrative=create("Frame",gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-64),Size=UDim2.new(.8,0,0,62),BackgroundTransparency=1})
-create("UISizeConstraint",narrative,{MaxSize=Vector2.new(780,62)})
+local narrative=create("Frame",gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-64),Size=UDim2.new(.5,0,0,62),BackgroundTransparency=1})
+create("UISizeConstraint",narrative,{MaxSize=Vector2.new(720,62)})
 local band=create("Frame",narrative,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.4,BorderSizePixel=0})
 create("UIGradient",band,{Transparency=NumberSequence.new({kp(0,1),kp(.22,0),kp(.78,0),kp(1,1)})})
 local narrator=text(narrative,"",UDim2.fromOffset(30,4),UDim2.new(1,-60,1,-8),19)
@@ -757,7 +779,13 @@ main.Modal=true
 local function toggleJournal()
 	if card.Visible and not finished then close() else showCard() end
 end
-local corner=if input.TouchEnabled then function(row) return UDim2.new(1,-150,0,10+row*36) end else function(row) return UDim2.new(1,-160,1,-44-row*36) end
+-- Controls: a short list in the bottom left on keyboard, each line led by a dash; top right on touch.
+local corner=if input.TouchEnabled then function(row) return UDim2.new(1,-150,0,10+row*36) end
+	else function(row)
+		local dash=text(gui,"-",UDim2.new(0,22,1,-44-row*32),UDim2.fromOffset(10,30),14,dim)
+		dash.TextTransparency=.3
+		return UDim2.new(0,38,1,-44-row*32)
+	end
 keycap(gui,if input.KeyboardEnabled then "N" else "◆","수첩",corner(0),toggleJournal)
 input.InputBegan:Connect(function(key,handled)
 	if not handled and key.KeyCode==Enum.KeyCode.N then toggleJournal() end
@@ -1074,6 +1102,35 @@ input.InputBegan:Connect(function(key,handled)
 	if not handled and key.KeyCode==Enum.KeyCode.F then setLamp(not lampOn) end
 end)
 
+-- Running: hold Shift. Breath runs out in a few seconds; a thin white line at the very bottom
+-- of the screen shows what is left, shrinking from both ends, and only while it is not full.
+local WALK,RUN,BREATH=16,23,4.5
+local stamina,winded,running=BREATH,false,false
+local breathLine=create("Frame",gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-5),Size=UDim2.new(.5,0,0,2),BackgroundColor3=paper,BackgroundTransparency=1,BorderSizePixel=0,ZIndex=6})
+if input.KeyboardEnabled then
+	keycap(gui,"SHIFT","달리기",corner(2),function() end)
+end
+RunService.Heartbeat:Connect(function(dt)
+	local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+	local wants=input:IsKeyDown(Enum.KeyCode.LeftShift) or input:IsKeyDown(Enum.KeyCode.RightShift)
+	local moving=humanoid.MoveDirection.Magnitude&gt;.1
+	running=wants and moving and not winded and stamina&gt;0
+	if running then
+		stamina=math.max(0,stamina-dt)
+		if stamina==0 then winded=true end
+	else
+		stamina=math.min(BREATH,stamina+dt*.7)
+		if winded and stamina&gt;BREATH*.3 then winded=false end
+	end
+	humanoid.WalkSpeed=if running then RUN else WALK
+	local frac=stamina/BREATH
+	breathLine.Size=UDim2.new(.5*frac,0,0,2)
+	breathLine.BackgroundColor3=if winded then blood else paper
+	local want=if frac&lt;.999 then .15 else 1
+	breathLine.BackgroundTransparency+=(want-breathLine.BackgroundTransparency)*math.min(1,dt*6)
+end)
+
 -- The night train: passing signal lamps sweep shadows through the carriage,
 -- the wheels knock on rail joints, and the cabin lights fail when the Echo hunts.
 local cabin={}
@@ -1181,6 +1238,105 @@ RunService.Heartbeat:Connect(function()
 	if queuePanel.Visible and os.clock()-queueSeen&gt;.7 then hideQueue() end
 end)
 
+-- Gate cards, bottom right in the palace court: one per chapter, the busiest gate on top.
+-- Each shows how many stand under it, a dot for each of them, and a way to walk there.
+local myGate
+local board=create("Frame",gui,{AnchorPoint=Vector2.new(1,1),Position=if input.TouchEnabled then UDim2.new(1,-12,1,-12) else UDim2.new(1,-22,1,-22),Size=UDim2.fromOffset(262,3*70),BackgroundTransparency=1,Visible=false,ZIndex=7})
+local cards={}
+for n=1,3 do
+	local book=chapters[n]
+	local c=create("Frame",board,{Size=UDim2.fromOffset(262,62),Position=UDim2.fromOffset(0,(n-1)*70),BackgroundColor3=ink,BackgroundTransparency=.22,BorderSizePixel=0,ZIndex=7})
+	create("UICorner",c,{CornerRadius=UDim.new(0,4)})
+	local edge=create("UIStroke",c,{Color=paper,Transparency=.85,Thickness=1})
+	create("Frame",c,{Position=UDim2.fromOffset(0,8),Size=UDim2.new(0,2,1,-16),BackgroundColor3=blood,BorderSizePixel=0,ZIndex=8})
+	local title=text(c,book.number.."  "..book.title,UDim2.fromOffset(14,6),UDim2.new(1,-90,0,18),14,paper,Enum.Font.SourceSansBold)
+	local state=text(c,"",UDim2.fromOffset(14,6),UDim2.new(1,-90,0,18),13,Color3.fromRGB(224,58,52),Enum.Font.SourceSansBold)
+	state.TextXAlignment=Enum.TextXAlignment.Right
+	local count=text(c,"0",UDim2.fromOffset(14,26),UDim2.fromOffset(40,30),24,paper,Enum.Font.GothamBold)
+	local dots={}
+	for i=1,4 do
+		dots[i]=create("Frame",c,{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromOffset(48+(i-1)*14,42),Size=UDim2.fromOffset(9,9),BackgroundColor3=paper,BackgroundTransparency=.85,BorderSizePixel=0,ZIndex=8})
+		create("UICorner",dots[i],{CornerRadius=UDim.new(1,0)})
+	end
+	local go=create("TextButton",c,{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-12,.5,0),Size=UDim2.fromOffset(62,30),Text="참가",AutoLocalize=false,Font=Enum.Font.SourceSansBold,TextSize=16,TextColor3=paper,BackgroundColor3=ink,BackgroundTransparency=.1,AutoButtonColor=false,ZIndex=8})
+	create("UICorner",go,{CornerRadius=UDim.new(0,3)})
+	local goEdge=create("UIStroke",go,{Color=paper,Transparency=.4,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	go.MouseEnter:Connect(function() goEdge.Color=blood;goEdge.Transparency=0 end)
+	go.MouseLeave:Connect(function() goEdge.Color=paper;goEdge.Transparency=.4 end)
+	go.Activated:Connect(function()
+		cue(1.4,.2)
+		if myGate==n then signal:FireServer("leave") return end
+		signal:FireServer("join",n)
+		-- Swing the camera round behind you, looking out through the gate, not into a pillar.
+		local zone=workspace:FindFirstChild("Station") and workspace.Station:FindFirstChild("Departure"..n)
+		if zone then
+			task.delay(.25,function()
+				local toward=Vector3.new(if zone.Position.X&lt;0 then 1 else -1,0,0)
+				local at=Vector3.new(zone.Position.X,4,zone.Position.Z)
+				workspace.CurrentCamera.CFrame=CFrame.lookAt(at-toward*10+Vector3.new(0,3,0),at+toward*12)
+			end)
+		end
+	end)
+	for _,l in {title,state,count} do l.ZIndex=8 end
+	cards[n]={frame=c,edge=edge,state=state,count=count,dots=dots,go=go,order=n}
+end
+local boardSeen=0
+local function showBoard(status)
+	boardSeen=os.clock()
+	board.Visible=chapter==0 and not departing
+	local order={1,2,3}
+	table.sort(order,function(a,b)
+		local ca,cb=(status[a] and status[a].count) or 0,(status[b] and status[b].count) or 0
+		if ca~=cb then return ca&gt;cb end
+		return a&lt;b
+	end)
+	for slot,n in order do
+		local card,info=cards[n],status[n] or {count=0}
+		if card.order~=slot then
+			card.order=slot
+			Tween:Create(card.frame,TweenInfo.new(.3,Enum.EasingStyle.Quint),{Position=UDim2.fromOffset(0,(slot-1)*70)}):Play()
+		end
+		card.count.Text=tostring(info.count)
+		for i,dot in card.dots do dot.BackgroundTransparency=if i&lt;=info.count then .1 else .85 end
+		local mine=myGate==n
+		card.edge.Transparency=if mine then .1 else .85
+		card.edge.Color=if mine then paper else paper
+		if info.left and info.left&lt;=3 then
+			card.state.Text="출발 중";card.state.TextColor3=Color3.fromRGB(232,184,90)
+		elseif info.left then
+			card.state.Text=math.ceil(info.left).."초";card.state.TextColor3=Color3.fromRGB(224,58,52)
+		else
+			card.state.Text=""
+		end
+		card.go.Text=if mine then "나가기" else "참가"
+		card.go.TextColor3=if mine then Color3.fromRGB(224,58,52) else paper
+	end
+end
+RunService.Heartbeat:Connect(function()
+	if board.Visible and (os.clock()-boardSeen&gt;1 or chapter~=0) then board.Visible=false end
+end)
+
+-- Leaving the court: the dark that falls on departure carries a small seal and a few thin
+-- streaks of light that sweep across it, as if the night were passing the window.
+local departSeal=create("TextLabel",veil,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(120,40),BackgroundTransparency=1,Text="無影",Font=Enum.Font.Antique,TextSize=34,TextColor3=Color3.fromRGB(196,40,36),TextTransparency=1,AutoLocalize=false,ZIndex=21})
+-- The seal never outlasts the dark it sits on.
+RunService.Heartbeat:Connect(function()
+	departSeal.TextTransparency=veil.BackgroundTransparency
+end)
+local function sweep()
+	for i=1,4 do
+		task.delay(.35+i*.55,function()
+			if not departing then return end
+			local y=math.random(18,82)/100
+			local streak=create("Frame",veil,{AnchorPoint=Vector2.new(1,.5),Position=UDim2.fromScale(0,y),Size=UDim2.new(math.random(25,45)/100,0,0,1),BackgroundColor3=paper,BorderSizePixel=0,ZIndex=21})
+			create("UIGradient",streak,{Transparency=NumberSequence.new({kp(0,1),kp(.8,.55),kp(1,.2)})})
+			local run=Tween:Create(streak,TweenInfo.new(1.1,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromScale(1.5,y)})
+			run:Play()
+			Debris:AddItem(streak,1.3)
+		end)
+	end
+end
+
 local serial=0
 signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if kind=="shadow" then
@@ -1189,13 +1345,20 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 		warning.Text=if pursuing then "젖은 발소리가 다가온다." else ""
 		return
 	elseif kind=="queue" then
+		myGate=a
 		if a then showQueue(a,b,c) else hideQueue() end
+		return
+	elseif kind=="gates" then
+		showBoard(a)
 		return
 	elseif kind=="depart" then
 		departing=true
+		myGate=nil
 		queuePanel.Visible=false
+		board.Visible=false
 		cue(.5,.6)
 		TweenService:Create(veil,TweenInfo.new(.9),{BackgroundTransparency=0}):Play()
+		sweep()
 		task.delay(6,function()
 			if departing then departing=false TweenService:Create(veil,TweenInfo.new(1),{BackgroundTransparency=1}):Play() end
 		end)
@@ -1237,6 +1400,116 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	task.delay(8,function() if serial==mySerial then narrative.Visible=false end end)
 end)
 setLamp(true)
+
+-- Title: the thing that casts no shadow, lit one deep red, and a line asking for any key.
+-- Then three cards of the story on black, each rising out of the dark and sinking back, which
+-- Space skips. Only after that does the court open, so the first shot is not wasted behind it.
+local function titleScreen()
+	local screen=create("ScreenGui",player.PlayerGui,{Name="Title",ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=50,AutoLocalize=false})
+	local back=create("Frame",screen,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(10,1,1),BorderSizePixel=0,Active=true})
+	local view=create("ViewportFrame",back,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Ambient=Color3.fromRGB(110,10,8),LightColor=Color3.fromRGB(255,70,56),LightDirection=Vector3.new(.5,-.6,.8),ImageColor3=Color3.fromRGB(255,96,84)})
+	local cam=create("Camera",view,{FieldOfView=34})
+	view.CurrentCamera=cam
+	local source=RS:WaitForChild("ExternalEcho",3) or workspace:FindFirstChild("The Echo")
+	local head
+	if source then
+		local body=source:Clone()
+		for _,d in body:GetDescendants() do
+			if d:IsA("LuaSourceContainer") or d:IsA("Sound") then d:Destroy() end
+		end
+		local _,size=body:GetBoundingBox()
+		body:ScaleTo(body:GetScale()*7.4/size.Y)
+		local root=body:FindFirstChild("HumanoidRootPart") or body.PrimaryPart
+		local facing=if root then root.CFrame.LookVector else Vector3.new(0,0,-1)
+		facing=Vector3.new(facing.X,0,facing.Z)
+		if facing.Magnitude&lt;.01 then facing=Vector3.new(0,0,-1) end
+		local current=body:GetPivot()
+		body:PivotTo(CFrame.lookAt(Vector3.zero,facing.Unit):Inverse()*current.Rotation+current.Position)
+		body.Parent=view
+		local box,sz=body:GetBoundingBox()
+		head=Vector3.new(box.X,box.Y+sz.Y/2-sz.Y*.1,box.Z)
+	end
+	-- Dark at the left for the words, and at every edge.
+	local shade=create("Frame",back,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BorderSizePixel=0})
+	create("UIGradient",shade,{Transparency=NumberSequence.new({kp(0,.05),kp(.45,.55),kp(.75,.85),kp(1,.35)})})
+	local vignette=create("Frame",back,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BorderSizePixel=0})
+	create("UIGradient",vignette,{Rotation=90,Transparency=NumberSequence.new({kp(0,.2),kp(.25,1),kp(.75,1),kp(1,.1)})})
+	local kanji=text(back,"無影夜譚",UDim2.new(.08,0,.34,0),UDim2.fromOffset(400,30),22,Color3.fromRGB(214,46,40),Enum.Font.Antique)
+	local name=text(back,"무영야담",UDim2.new(.08,0,.34,30),UDim2.fromOffset(600,80),72,paper,Enum.Font.Antique)
+	local tag=text(back,"그림자 없는 밤의 이야기",UDim2.new(.08,4,.34,112),UDim2.fromOffset(500,24),18,dim)
+	local press=text(back,"아무 키나 눌러 시작",UDim2.new(0,0,1,-92),UDim2.new(1,0,0,30),22,paper,Enum.Font.Antique)
+	press.TextXAlignment=Enum.TextXAlignment.Center
+	for _,l in {kanji,name,tag,press} do l.TextStrokeTransparency=.6 end
+	for _,l in {kanji,name,tag} do fadeIn(l,1.6) end
+	local start=os.clock()
+	local leaving=false
+	local live=RunService.RenderStepped:Connect(function()
+		local t=os.clock()-start
+		if head then
+			-- A slow drift toward the face, with the faintest unsteady hand.
+			local dist=4.6-math.min(t,20)*.04
+			local at=head+Vector3.new(math.sin(t*.37)*.12+.15,math.sin(t*.53)*.08-.3,-dist)
+			cam.CFrame=CFrame.lookAt(at,head+Vector3.new(1.05,-.5,0))
+		end
+		if not leaving then press.TextTransparency=.25+.55*(.5+.5*math.sin(t*2.4)) end
+		-- Now and then the red fails for a frame.
+		view.ImageTransparency=if math.random()&lt;.012 then .55 else 0
+	end)
+	task.wait(.8)
+	local pressed=Instance.new("BindableEvent")
+	local hook=input.InputBegan:Connect(function(key)
+		local kind=key.UserInputType
+		if kind==Enum.UserInputType.Keyboard or kind==Enum.UserInputType.MouseButton1 or kind==Enum.UserInputType.Touch or kind==Enum.UserInputType.Gamepad1 then pressed:Fire() end
+	end)
+	pressed.Event:Wait()
+	hook:Disconnect()
+	leaving=true
+	cue(.55,.5)
+	for _,l in {kanji,name,tag,press} do Tween:Create(l,TweenInfo.new(.6),{TextTransparency=1,TextStrokeTransparency=1}):Play() end
+	Tween:Create(view,TweenInfo.new(.9),{ImageTransparency=1}):Play()
+	task.wait(1)
+	live:Disconnect()
+	view:Destroy()
+
+	-- The prologue, on the black that is left.
+	local lines={
+		"막차가 끊긴 밤, 아홉 살 한여울이 무영역 승강장에서 사라졌다.",
+		"사람들은 그 역에 그림자가 없는 것이 산다고 했다. 이름을 두 번 부르면 따라온다고.",
+		"일주일 뒤, 누군가 문틈으로 기차표 두 장을 밀어 넣었다. 두 장 모두 여울이의 이름이 적혀 있었다.",
+	}
+	local card=text(back,"",UDim2.new(.5,0,.5,0),UDim2.new(.62,0,0,90),24,paper,Enum.Font.Antique)
+	card.AnchorPoint=Vector2.new(.5,.5);card.TextXAlignment=Enum.TextXAlignment.Center;card.TextTransparency=1;card.TextStrokeTransparency=1
+	local skip=text(back,"스페이스 키를 눌러 건너뛰기",UDim2.new(1,-260,1,-40),UDim2.fromOffset(240,20),13,dim)
+	skip.TextXAlignment=Enum.TextXAlignment.Right;skip.TextTransparency=1;skip.TextStrokeTransparency=1
+	if not input.KeyboardEnabled then skip.Text="화면을 눌러 건너뛰기" end
+	local skipped=false
+	local skipHook=input.InputBegan:Connect(function(key)
+		if key.KeyCode==Enum.KeyCode.Space or key.UserInputType==Enum.UserInputType.Touch then skipped=true end
+	end)
+	task.delay(2,function() if not skipped then Tween:Create(skip,TweenInfo.new(.8),{TextTransparency=.2}):Play() end end)
+	for _,line in lines do
+		if skipped then break end
+		card.Text=line
+		Tween:Create(card,TweenInfo.new(1.2,Enum.EasingStyle.Sine),{TextTransparency=0}):Play()
+		local shown=os.clock()
+		while not skipped and os.clock()-shown&lt;5.5 do task.wait() end
+		Tween:Create(card,TweenInfo.new(.9,Enum.EasingStyle.Sine),{TextTransparency=1}):Play()
+		local gone=os.clock()
+		while not skipped and os.clock()-gone&lt;1.1 do task.wait() end
+	end
+	skipHook:Disconnect()
+	for _,l in {card,skip} do Tween:Create(l,TweenInfo.new(.5),{TextTransparency=1}):Play() end
+	Tween:Create(back,TweenInfo.new(1.6,Enum.EasingStyle.Sine),{BackgroundTransparency=1}):Play()
+	Tween:Create(shade,TweenInfo.new(1.2),{BackgroundTransparency=1}):Play()
+	Tween:Create(vignette,TweenInfo.new(1.2),{BackgroundTransparency=1}):Play()
+	Debris:AddItem(screen,2)
+end
+-- While a chapter's opening shot plays, the whole HUD steps aside; the line is in the letterbox.
+player:GetAttributeChangedSignal("Cinematic"):Connect(function()
+	gui.Enabled=not player:GetAttribute("Cinematic")
+end)
+titleScreen()
+player:SetAttribute("TitleSeen",true)
 signal:FireServer("ready")
 </ProtectedString></Properties></Item><Item class="LocalScript"><Properties><string name="Name">Dread</string><ProtectedString name="Source">-- Presentation layer: per-chapter grading, drifting mist and dust, proximity dread,
 -- the catch jumpscare and chapter title cards. Game state stays in the director.
@@ -1438,14 +1711,21 @@ local function tween(obj, time, goal)
 	t:Play()
 	return t
 end
+-- The first line of a chapter is spoken inside the lower bar, as in a film, while the HUD steps aside.
+local caption = create("TextLabel", bars[false], {AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .42), Size = UDim2.fromScale(.7, .5), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextWrapped = true, TextColor3 = hex("E6DFCF"), TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
+create("UITextSizeConstraint", caption, {MaxTextSize = 18})
 local cardSerial = 0
-local function titleCard(number, title)
+local function titleCard(number, title, line)
 	cardSerial += 1
 	local mine = cardSerial
 	flash.BackgroundTransparency = 0
 	tween(flash, 2.2, {BackgroundTransparency = 1})
 	for top, bar in bars do bar.Position = UDim2.fromScale(0, if top then .12 else .88) end
 	cardNumber.Text, cardTitle.Text = number, title
+	caption.Text = line or ""
+	caption.TextTransparency = 1
+	tween(caption, 1.4, {TextTransparency = .1})
+	player:SetAttribute("Cinematic", true)
 	tween(cardNumber, 1.4, {TextTransparency = .05})
 	tween(cardTitle, 1.8, {TextTransparency = 0, TextStrokeTransparency = .6})
 	cardRule.Size, cardRule.BackgroundTransparency = UDim2.new(0, 0, 0, 2), 0
@@ -1455,7 +1735,9 @@ local function titleCard(number, title)
 		tween(cardNumber, 1.2, {TextTransparency = 1})
 		tween(cardTitle, 1.2, {TextTransparency = 1, TextStrokeTransparency = 1})
 		tween(cardRule, 1.2, {BackgroundTransparency = 1})
+		tween(caption, 1, {TextTransparency = 1})
 		for top, bar in bars do tween(bar, 1.4, {Position = UDim2.fromScale(0, if top then 0 else 1)}) end
+		task.delay(1.2, function() if mine == cardSerial then player:SetAttribute("Cinematic", false) end end)
 	end)
 end
 for top, bar in bars do bar.Position = UDim2.fromScale(0, if top then 0 else 1) end
@@ -2087,10 +2369,10 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	dust.Enabled = look.dust == true
 	if e == "open" then
 		local book = chapters[chapter]
-		titleCard(book.number, book.title)
+		titleCard(book.number, book.title, d)
 		if chapter &gt;= 1 then establish(chapter) end
-	elseif e == "resume" and chapter == 0 and cardSerial == 0 then
-		titleCard("무영야담", "無影夜譚")
+	elseif e == "resume" and chapter == 0 and cardSerial == 0 and player:GetAttribute("TitleSeen") then
+		titleCard("무영야담", "無影夜譚", d)
 		establish(0)
 	elseif e == "caught" then
 		jumpscare()
@@ -2232,7 +2514,9 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- The director may have sent the first page before this script connected.
+-- The director may have sent the first page before this script connected. Wait for the title
+-- and prologue first, so the opening shot of the court plays where it can be seen.
+if not player:GetAttribute("TitleSeen") then player:GetAttributeChangedSignal("TitleSeen"):Wait() end
 signal:FireServer("ready")
 </ProtectedString></Properties></Item></Item></Item><Item class="ServerStorage"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBXbd1784cf8fb445fbbe3d79a232136cb7">
 			<Properties>

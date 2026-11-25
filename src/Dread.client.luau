@@ -198,14 +198,21 @@ local function tween(obj, time, goal)
 	t:Play()
 	return t
 end
+-- The first line of a chapter is spoken inside the lower bar, as in a film, while the HUD steps aside.
+local caption = create("TextLabel", bars[false], {AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .42), Size = UDim2.fromScale(.7, .5), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextWrapped = true, TextColor3 = hex("E6DFCF"), TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
+create("UITextSizeConstraint", caption, {MaxTextSize = 18})
 local cardSerial = 0
-local function titleCard(number, title)
+local function titleCard(number, title, line)
 	cardSerial += 1
 	local mine = cardSerial
 	flash.BackgroundTransparency = 0
 	tween(flash, 2.2, {BackgroundTransparency = 1})
 	for top, bar in bars do bar.Position = UDim2.fromScale(0, if top then .12 else .88) end
 	cardNumber.Text, cardTitle.Text = number, title
+	caption.Text = line or ""
+	caption.TextTransparency = 1
+	tween(caption, 1.4, {TextTransparency = .1})
+	player:SetAttribute("Cinematic", true)
 	tween(cardNumber, 1.4, {TextTransparency = .05})
 	tween(cardTitle, 1.8, {TextTransparency = 0, TextStrokeTransparency = .6})
 	cardRule.Size, cardRule.BackgroundTransparency = UDim2.new(0, 0, 0, 2), 0
@@ -215,7 +222,9 @@ local function titleCard(number, title)
 		tween(cardNumber, 1.2, {TextTransparency = 1})
 		tween(cardTitle, 1.2, {TextTransparency = 1, TextStrokeTransparency = 1})
 		tween(cardRule, 1.2, {BackgroundTransparency = 1})
+		tween(caption, 1, {TextTransparency = 1})
 		for top, bar in bars do tween(bar, 1.4, {Position = UDim2.fromScale(0, if top then 0 else 1)}) end
+		task.delay(1.2, function() if mine == cardSerial then player:SetAttribute("Cinematic", false) end end)
 	end)
 end
 for top, bar in bars do bar.Position = UDim2.fromScale(0, if top then 0 else 1) end
@@ -847,10 +856,10 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 	dust.Enabled = look.dust == true
 	if e == "open" then
 		local book = chapters[chapter]
-		titleCard(book.number, book.title)
+		titleCard(book.number, book.title, d)
 		if chapter >= 1 then establish(chapter) end
-	elseif e == "resume" and chapter == 0 and cardSerial == 0 then
-		titleCard("무영야담", "無影夜譚")
+	elseif e == "resume" and chapter == 0 and cardSerial == 0 and player:GetAttribute("TitleSeen") then
+		titleCard("무영야담", "無影夜譚", d)
 		establish(0)
 	elseif e == "caught" then
 		jumpscare()
@@ -992,5 +1001,7 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
--- The director may have sent the first page before this script connected.
+-- The director may have sent the first page before this script connected. Wait for the title
+-- and prologue first, so the opening shot of the court plays where it can be seen.
+if not player:GetAttribute("TitleSeen") then player:GetAttributeChangedSignal("TitleSeen"):Wait() end
 signal:FireServer("ready")

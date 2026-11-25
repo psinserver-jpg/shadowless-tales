@@ -79,6 +79,16 @@ signal.OnServerEvent:Connect(function(p,cmd,arg)
 		s.dark = not arg
 	elseif cmd=="unhide" and s.hidden then
 		release(p,s)
+	elseif cmd=="join" and s.chapter==0 and not s.hidden and not s.leaving and (arg==1 or arg==2 or arg==3) then
+		-- Walk under a gate from the card list: stand in the middle of its stone.
+		local zone=workspace.Station:FindFirstChild("Departure"..arg)
+		if zone and rootOf(p) then
+			s.away=nil
+			local at=zone.Position
+			-- The way under a gate runs across the court, toward the royal way.
+			local toward=if at.X<0 then 1 else -1
+			p.Character:PivotTo(CFrame.lookAt(Vector3.new(at.X,3,at.Z),Vector3.new(at.X+toward*10,3,at.Z)))
+		end
 	elseif cmd=="leave" and s.gate then
 		-- Step back out toward the royal way and stay out of the queue for a moment.
 		local zone=workspace.Station:FindFirstChild("Departure"..s.gate)
@@ -232,6 +242,16 @@ end
 task.spawn(function()
 	while true do
 		task.wait(.2)
+		-- Everyone in the court sees every gate: who stands under it and how long is left.
+		local board={}
+		for n,gate in gates do
+			local count=0
+			for _,s in sessions do if s.gate==n then count+=1 end end
+			board[n]={count=count,left=if gate.ends then math.max(0,gate.ends-time()) else nil}
+		end
+		for p,s in sessions do
+			if s.chapter==0 then signal:FireClient(p,"gates",board) end
+		end
 		for n,gate in gates do
 			local riders={}
 			for p,s in sessions do
