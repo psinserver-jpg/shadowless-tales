@@ -78,7 +78,7 @@ def plaque(text,x,y,z,w,h,yaw=180):
     return p
 def interaction(p,key,title,action):
     q=item(p,'ProximityPrompt',key);prop(q,'bool','AutoLocalize','false');prop(q,'string','ObjectText',title);prop(q,'string','ActionText',action)
-    prop(q,'float','HoldDuration',.35);prop(q,'float','MaxActivationDistance',9);prop(q,'bool','RequiresLineOfSight','false')
+    prop(q,'float','HoldDuration',.35);prop(q,'token','Style',1);prop(q,'float','MaxActivationDistance',9);prop(q,'bool','RequiresLineOfSight','false')
 def note(key,x,y,z,yaw=0):
     # A scrap of paper that can be read; the text lives in Chapters.notes.
     p=part('Note',x,y,z,.9,.04,1.2,'DCD2B6','smooth',yaw=yaw,solid=False)

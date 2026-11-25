@@ -186,11 +186,13 @@ for _, top in {true, false} do
 	bars[top] = create("Frame", gui, {AnchorPoint = Vector2.new(0, if top then 1 else 0), Position = UDim2.fromScale(0, if top then 0 else 1), Size = UDim2.fromScale(1, .12), BackgroundColor3 = hex("000000"), BorderSizePixel = 0, ZIndex = 15})
 end
 local card = create("Frame", gui, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 16})
-local cardNumber = create("TextLabel", card, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.fromScale(.5, .31), Size = UDim2.fromScale(.8, .05), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextColor3 = hex("C9A56E"), TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
-local cardTitle = create("TextLabel", card, {AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, .33), Size = UDim2.fromScale(.8, .09), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextColor3 = hex("EFE6D2"), TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
+local cardNumber = create("TextLabel", card, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.fromScale(.5, .4), Size = UDim2.fromScale(.6, .04), BackgroundTransparency = 1, Font = Enum.Font.SourceSansBold, TextScaled = true, TextColor3 = hex("B01E1E"), TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
+local cardTitle = create("TextLabel", card, {AnchorPoint = Vector2.new(.5, 0), Position = UDim2.fromScale(.5, .42), Size = UDim2.fromScale(.8, .1), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextColor3 = hex("ECE5D6"), TextStrokeColor3 = hex("000000"), TextStrokeTransparency = 1, TextTransparency = 1, AutoLocalize = false, ZIndex = 16})
 create("UITextSizeConstraint", cardTitle, {MaxTextSize = 64})
-create("UITextSizeConstraint", cardNumber, {MaxTextSize = 26})
-
+create("UITextSizeConstraint", cardNumber, {MaxTextSize = 22})
+-- A red brush line under the title that draws itself out from the centre.
+local cardRule = create("Frame", card, {AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .545), Size = UDim2.new(0, 0, 0, 2), BackgroundColor3 = hex("B01E1E"), BorderSizePixel = 0, BackgroundTransparency = 1, ZIndex = 16})
+create("UIGradient", cardRule, {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.5, 0), NumberSequenceKeypoint.new(1, 1)})})
 local function tween(obj, time, goal)
 	local t = TweenService:Create(obj, TweenInfo.new(time, Enum.EasingStyle.Sine), goal)
 	t:Play()
@@ -204,12 +206,15 @@ local function titleCard(number, title)
 	tween(flash, 2.2, {BackgroundTransparency = 1})
 	for top, bar in bars do bar.Position = UDim2.fromScale(0, if top then .12 else .88) end
 	cardNumber.Text, cardTitle.Text = number, title
-	tween(cardNumber, 1.4, {TextTransparency = .1})
-	tween(cardTitle, 1.8, {TextTransparency = 0})
+	tween(cardNumber, 1.4, {TextTransparency = .05})
+	tween(cardTitle, 1.8, {TextTransparency = 0, TextStrokeTransparency = .6})
+	cardRule.Size, cardRule.BackgroundTransparency = UDim2.new(0, 0, 0, 2), 0
+	tween(cardRule, 2.2, {Size = UDim2.new(.42, 0, 0, 2)})
 	task.delay(4.2, function()
 		if mine ~= cardSerial then return end
 		tween(cardNumber, 1.2, {TextTransparency = 1})
-		tween(cardTitle, 1.2, {TextTransparency = 1})
+		tween(cardTitle, 1.2, {TextTransparency = 1, TextStrokeTransparency = 1})
+		tween(cardRule, 1.2, {BackgroundTransparency = 1})
 		for top, bar in bars do tween(bar, 1.4, {Position = UDim2.fromScale(0, if top then 0 else 1)}) end
 	end)
 end
@@ -428,15 +433,15 @@ end)
 
 -- School and train set pieces ------------------------------------------------
 -- Whispered subtitles: roll call in the school, the intercom on the train.
-local subtitle = create("TextLabel", gui, {AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .64), Size = UDim2.fromScale(.72, .06), BackgroundTransparency = 1, Font = Enum.Font.Antique, TextScaled = true, TextColor3 = hex("D9CDB8"), TextTransparency = 1, TextStrokeTransparency = 1, AutoLocalize = false, ZIndex = 12})
-create("UITextSizeConstraint", subtitle, {MaxTextSize = 30})
+local subtitle = create("TextLabel", gui, {AnchorPoint = Vector2.new(.5, .5), Position = UDim2.fromScale(.5, .66), Size = UDim2.fromScale(.72, .05), BackgroundTransparency = 1, Font = Enum.Font.SourceSansSemibold, TextScaled = true, TextColor3 = hex("ECE5D6"), TextStrokeColor3 = hex("000000"), TextTransparency = 1, TextStrokeTransparency = 1, AutoLocalize = false, ZIndex = 12})
+create("UITextSizeConstraint", subtitle, {MaxTextSize = 24})
 local subtitleSerial = 0
 local function whisper(text, hold, tint)
 	subtitleSerial += 1
 	local mine = subtitleSerial
 	subtitle.Text = text
-	subtitle.TextColor3 = hex(tint or "D9CDB8")
-	tween(subtitle, .8, {TextTransparency = .12, TextStrokeTransparency = .55})
+	subtitle.TextColor3 = hex(tint or "ECE5D6")
+	tween(subtitle, .8, {TextTransparency = 0, TextStrokeTransparency = .45})
 	task.delay(hold or 2.6, function()
 		if mine == subtitleSerial then tween(subtitle, 1.2, {TextTransparency = 1, TextStrokeTransparency = 1}) end
 	end)
@@ -445,7 +450,7 @@ local function intercom(text, hold)
 	if banked("Chime") then sfx("Chime", .6, 1, "", 1) else
 		for i = 1, 2 do task.delay((i - 1) * .32, function() sound("rbxasset://sounds/electronicpingshort.wav", if i == 1 then .9 else .72, .45) end) end
 	end
-	task.delay(.8, function() whisper("[안내 방송]  " .. text, hold or 4, "D8C79A") end)
+	task.delay(.8, function() whisper("[안내 방송]  " .. text, hold or 4, "C9C2B2") end)
 end
 
 -- A body made of shadow: the Echo's shape, every surface pitch black.
@@ -779,7 +784,14 @@ for _, left in {true, false} do
 	local panel = create("Frame", drapes, {Position = UDim2.fromScale(if left then 0 else .6, 0), Size = UDim2.fromScale(.4, 1), BackgroundColor3 = hex("2A1E1E"), BorderSizePixel = 0, ZIndex = 8})
 	create("UIGradient", panel, {Rotation = if left then 0 else 180, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(.75, .1), NumberSequenceKeypoint.new(1, .9)})})
 end
-local leave = create("TextButton", gui, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -24), Size = UDim2.fromOffset(150, 38), Text = "나오기 [E]", AutoLocalize = false, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = hex("F1E5CC"), BackgroundColor3 = hex("2B2320"), BorderSizePixel = 0, Visible = false, ZIndex = 9})
+local leave = create("TextButton", gui, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -40), Size = UDim2.fromOffset(160, 34), Text = "", AutoLocalize = false, BackgroundTransparency = 1, AutoButtonColor = false, Visible = false, ZIndex = 9})
+do
+	local cap = create("Frame", leave, {Position = UDim2.fromOffset(0, 4), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = hex("0C0A09"), BackgroundTransparency = .3, BorderSizePixel = 0, ZIndex = 9})
+	create("UICorner", cap, {CornerRadius = UDim.new(0, 3)})
+	create("UIStroke", cap, {Color = hex("ECE5D6"), Transparency = .35, Thickness = 1})
+	create("TextLabel", cap, {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "E", Font = Enum.Font.GothamBold, TextSize = 14, TextColor3 = hex("ECE5D6"), AutoLocalize = false, ZIndex = 9})
+	create("TextLabel", leave, {Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -36, 1, 0), BackgroundTransparency = 1, Text = "나오기", Font = Enum.Font.SourceSansSemibold, TextSize = 18, TextColor3 = hex("ECE5D6"), TextStrokeTransparency = .5, TextXAlignment = Enum.TextXAlignment.Left, AutoLocalize = false, ZIndex = 9})
+end
 leave.Activated:Connect(function() signal:FireServer("unhide") end)
 game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
 	if hiding and not handled and key.KeyCode == Enum.KeyCode.E then signal:FireServer("unhide") end

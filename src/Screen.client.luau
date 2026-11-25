@@ -13,59 +13,109 @@ local function create(class,parent,props)
 	inst.Parent=parent
 	return inst
 end
-local ink=Color3.fromRGB(21,32,36)
-local paper=Color3.fromRGB(241,229,204)
-local brass=Color3.fromRGB(223,182,120)
+-- Look: no boxes on the HUD. Bone-white text with a dark shadow, a thin blood-red accent,
+-- square key caps for controls, and the journal as an open book on old paper.
+local Tween=game:GetService("TweenService")
+local input=game:GetService("UserInputService")
+local ink=Color3.fromRGB(12,10,9)
+local paper=Color3.fromRGB(236,229,214)
+local dim=Color3.fromRGB(160,151,138)
+local blood=Color3.fromRGB(176,30,30)
+local pageInk=Color3.fromRGB(40,30,24)
+local function kp(t,v) return NumberSequenceKeypoint.new(t,v) end
 
 local gui=create("ScreenGui",player:WaitForChild("PlayerGui"),{Name="Shadowless Tales",ResetOnSpawn=false,AutoLocalize=false,DisplayOrder=3,ZIndexBehavior=Enum.ZIndexBehavior.Sibling})
-local function box(parent,pos,size)
-	return create("Frame",parent,{Position=pos,Size=size,BackgroundColor3=ink,BackgroundTransparency=.1,BorderSizePixel=0})
+local function text(parent,value,pos,size,px,tint,font)
+	return create("TextLabel",parent,{Text=value,AutoLocalize=false,Position=pos,Size=size,Font=font or Enum.Font.SourceSansSemibold,TextSize=px,TextWrapped=true,TextColor3=tint or paper,TextStrokeColor3=Color3.new(0,0,0),TextStrokeTransparency=.5,TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1})
 end
-local function text(parent,value,pos,size,px,tint)
-	return create("TextLabel",parent,{Text=value,AutoLocalize=false,Position=pos,Size=size,Font=Enum.Font.GothamMedium,TextSize=px,TextWrapped=true,TextColor3=tint or paper,TextXAlignment=Enum.TextXAlignment.Left,BackgroundTransparency=1})
+local function fadeIn(label,time)
+	label.TextTransparency=1;label.TextStrokeTransparency=1
+	Tween:Create(label,TweenInfo.new(time or .6,Enum.EasingStyle.Sine),{TextTransparency=0,TextStrokeTransparency=.5}):Play()
 end
-local function button(parent,name,pos,size,fn)
-	local b=create("TextButton",parent,{Text=name,AutoLocalize=false,TextColor3=paper,TextSize=14,Font=Enum.Font.GothamBold,Position=pos,Size=size,BackgroundColor3=Color3.fromRGB(63,76,75),BorderSizePixel=0})
+-- A word with a red line under it; the line widens on hover.
+local function lineButton(parent,name,pos,size,tint,fn)
+	local b=create("TextButton",parent,{Text=name,AutoLocalize=false,TextColor3=tint,TextSize=17,Font=Enum.Font.SourceSansBold,Position=pos,Size=size,BackgroundTransparency=1,AutoButtonColor=false})
+	local line=create("Frame",b,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.fromScale(.5,1),Size=UDim2.new(.35,0,0,2),BackgroundColor3=blood,BorderSizePixel=0})
+	b.MouseEnter:Connect(function() Tween:Create(line,TweenInfo.new(.18),{Size=UDim2.new(.9,0,0,2)}):Play();b.TextColor3=blood end)
+	b.MouseLeave:Connect(function() Tween:Create(line,TweenInfo.new(.18),{Size=UDim2.new(.35,0,0,2)}):Play();b.TextColor3=tint end)
 	b.Activated:Connect(fn)
 	return b
 end
-local head=box(gui,UDim2.new(0,12,1,-82),UDim2.new(.72,0,0,65))
-create("UISizeConstraint",head,{MaxSize=Vector2.new(458,65)})
-local chapterLabel=text(head,"무영야담",UDim2.fromOffset(15,4),UDim2.new(1,-26,0,22),14,brass)
-local goal=text(head,"",UDim2.fromOffset(15,26),UDim2.new(1,-25,0,36),15)
-head.BackgroundTransparency=.29
-create("UIGradient",head,{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.75,.10),NumberSequenceKeypoint.new(1,.83)})})
-local stripe=box(head,UDim2.fromOffset(0,0),UDim2.new(0,3,1,0));stripe.BackgroundColor3=brass
-local narrative=box(gui,UDim2.new(.5,0,.79,0),UDim2.new(.73,0,0,74));narrative.AnchorPoint=Vector2.new(.5,1)
-create("UISizeConstraint",narrative,{MaxSize=Vector2.new(610,74)})
-local narrator=text(narrative,"",UDim2.fromOffset(14,6),UDim2.new(1,-28,1,-12),17)
-narrator.TextXAlignment=Enum.TextXAlignment.Center
+-- A control hint: a square key cap, then what it does.
+local function keycap(parent,key,label,pos,fn)
+	local b=create("TextButton",parent,{Text="",AutoLocalize=false,Position=pos,Size=UDim2.fromOffset(150,30),BackgroundTransparency=1,AutoButtonColor=false})
+	local cap=create("Frame",b,{Position=UDim2.fromOffset(0,2),Size=UDim2.fromOffset(26,26),BackgroundColor3=ink,BackgroundTransparency=.3,BorderSizePixel=0})
+	create("UICorner",cap,{CornerRadius=UDim.new(0,3)})
+	local stroke=create("UIStroke",cap,{Color=paper,Transparency=.4,Thickness=1})
+	local k=text(cap,key,UDim2.fromScale(0,0),UDim2.fromScale(1,1),14,paper,Enum.Font.GothamBold)
+	k.TextXAlignment=Enum.TextXAlignment.Center
+	local l=text(b,label,UDim2.fromOffset(36,0),UDim2.new(1,-36,1,0),16,dim)
+	b.MouseEnter:Connect(function() stroke.Color=blood;stroke.Transparency=0;l.TextColor3=paper end)
+	b.MouseLeave:Connect(function() stroke.Color=paper;stroke.Transparency=.4;l.TextColor3=dim end)
+	b.Activated:Connect(fn)
+	return b,l,stroke
+end
 
-local card=box(gui,UDim2.fromScale(.5,.48),UDim2.new(.86,0,.66,0))
-card.AnchorPoint=Vector2.new(.5,.5);card.BackgroundTransparency=.015;card.Visible=false;card.ZIndex=5
-create("UISizeConstraint",card,{MaxSize=Vector2.new(495,270)})
-local crest=text(card,"무영야담",UDim2.fromOffset(19,9),UDim2.new(1,-38,0,24),13,brass)
-local title=text(card,"",UDim2.new(0,18,.15,0),UDim2.new(1,-36,.18,0),23)
-local page=text(card,"",UDim2.new(0,18,.34,0),UDim2.new(1,-36,.39,0),16)
+-- Objective, top left: chapter in small red letters, the task under it, a red rule beside both.
+local head=create("Frame",gui,{Position=UDim2.fromOffset(26,18),Size=UDim2.new(.55,0,0,72),BackgroundTransparency=1})
+create("UISizeConstraint",head,{MaxSize=Vector2.new(470,72)})
+create("Frame",head,{Position=UDim2.fromOffset(0,3),Size=UDim2.fromOffset(2,50),BackgroundColor3=blood,BorderSizePixel=0})
+local chapterLabel=text(head,"무영야담",UDim2.fromOffset(14,0),UDim2.new(1,-14,0,18),14,blood,Enum.Font.SourceSansBold)
+local goal=text(head,"",UDim2.fromOffset(14,20),UDim2.new(1,-14,0,48),20)
+goal.TextYAlignment=Enum.TextYAlignment.Top
+goal:GetPropertyChangedSignal("Text"):Connect(function() fadeIn(goal,.9) end)
+
+-- What the story says: a subtitle low in the frame over a soft dark band.
+local narrative=create("Frame",gui,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-64),Size=UDim2.new(.8,0,0,62),BackgroundTransparency=1})
+create("UISizeConstraint",narrative,{MaxSize=Vector2.new(780,62)})
+local band=create("Frame",narrative,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.4,BorderSizePixel=0})
+create("UIGradient",band,{Transparency=NumberSequence.new({kp(0,1),kp(.22,0),kp(.78,0),kp(1,1)})})
+local narrator=text(narrative,"",UDim2.fromOffset(30,4),UDim2.new(1,-60,1,-8),19)
+narrator.TextXAlignment=Enum.TextXAlignment.Center
+narrator:GetPropertyChangedSignal("Text"):Connect(function() fadeIn(narrator,.5) end)
+
+-- The journal: an open book on old paper over a darkened screen.
+local card=create("Frame",gui,{Position=UDim2.fromOffset(0,-60),Size=UDim2.new(1,0,1,60),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=.35,BorderSizePixel=0,Visible=false,ZIndex=5})
+local cover=create("Frame",card,{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.5,30),Size=UDim2.fromScale(.9,.66),BackgroundColor3=Color3.fromRGB(38,20,17),BorderSizePixel=0})
+create("UISizeConstraint",cover,{MaxSize=Vector2.new(680,360)})
+create("UICorner",cover,{CornerRadius=UDim.new(0,5)})
+local pages={}
+for i,left in {true,false} do
+	local pg=create("Frame",cover,{Position=if left then UDim2.fromOffset(9,9) else UDim2.new(.5,1,0,9),Size=UDim2.new(.5,-10,1,-18),BackgroundColor3=Color3.fromRGB(222,211,186),BorderSizePixel=0})
+	create("UIGradient",pg,{Rotation=if left then 0 else 180,Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(230,221,199)),ColorSequenceKeypoint.new(.8,Color3.fromRGB(218,206,180)),ColorSequenceKeypoint.new(1,Color3.fromRGB(176,160,130))})})
+	pages[i]=pg
+end
+create("Frame",pages[2],{Position=UDim2.new(1,-38,0,-9),Size=UDim2.new(0,7,1,32),BackgroundColor3=Color3.fromRGB(140,22,24),BorderSizePixel=0})
+local crest=text(pages[1],"무영야담",UDim2.fromOffset(22,16),UDim2.new(1,-44,0,20),14,blood,Enum.Font.SourceSansBold)
+crest.TextStrokeTransparency=1
+create("Frame",pages[1],{Position=UDim2.fromOffset(22,40),Size=UDim2.new(1,-44,0,1),BackgroundColor3=pageInk,BackgroundTransparency=.6,BorderSizePixel=0})
+local title=text(pages[1],"",UDim2.new(0,22,.28,0),UDim2.new(1,-44,.4,0),30,pageInk,Enum.Font.Antique)
+title.TextStrokeTransparency=1;title.TextYAlignment=Enum.TextYAlignment.Top
+local seal=create("Frame",pages[1],{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-22,1,-18),Size=UDim2.fromOffset(40,40),BackgroundColor3=Color3.fromRGB(160,26,26),BackgroundTransparency=.08,BorderSizePixel=0,Rotation=-4})
+create("UICorner",seal,{CornerRadius=UDim.new(0,3)})
+local sealText=text(seal,"無影",UDim2.fromScale(0,0),UDim2.fromScale(1,1),15,Color3.fromRGB(240,226,206),Enum.Font.Antique)
+sealText.TextXAlignment=Enum.TextXAlignment.Center;sealText.TextStrokeTransparency=1
+local page=text(pages[2],"",UDim2.fromOffset(22,18),UDim2.new(1,-66,1,-70),17,pageInk)
+page.TextStrokeTransparency=1;page.TextYAlignment=Enum.TextYAlignment.Top
 local chapter,step,bells,finished=0,1,0,false
 local read1,read2,read3=false,false,false
 local currentMessage=""
 local main,back
 local function close() card.Visible=false end
-main=button(card,"닫기",UDim2.new(0,18,1,-43),UDim2.new(.49,-22,0,32),function()
+main=lineButton(pages[2],"닫기",UDim2.new(0,18,1,-44),UDim2.new(.5,-30,0,30),pageInk,function()
 	if finished then signal:FireServer(if chapter<3 then "next" else "station") else close() end
 end)
-back=button(card,"역으로 돌아가기",UDim2.new(.51,2,1,-43),UDim2.new(.49,-20,0,32),function() signal:FireServer("station") end)
+back=lineButton(pages[2],"역으로 돌아가기",UDim2.new(.5,-6,1,-44),UDim2.new(.5,-30,0,30),pageInk,function() signal:FireServer("station") end)
 local function showCard()
 	local book=chapters[chapter]
 	if finished then
-		crest.Text=book.number.."   /   사건 기록"
-		title.Text=book.title.." · 완료"
+		crest.Text=book.number.."  ·  사건 기록"
+		title.Text=book.title.."\n— 완료 —"
 		page.Text=book.ending
 		main.Text=if chapter<3 then "다음 장으로" else "역으로 돌아가기"
 		back.Visible=chapter<3
 	else
-		crest.Text="무영야담   /   조사 수첩"
+		crest.Text="무영야담  ·  조사 수첩"
 		title.Text=book.title
 		main.Text="닫기"
 		back.Visible=chapter~=0
@@ -75,23 +125,69 @@ local function showCard()
 		elseif chapter==2 and step==2 then page.Text="마지막 줄에 “한○울”이라고 적혀 있다. 빠진 글자는 숙직실에 있을지도 모른다."
 		else page.Text=book.clue end
 	end
-	card.Visible=true
+	if not card.Visible then
+		card.Visible=true
+		cover.Position=UDim2.new(.5,0,.5,46)
+		Tween:Create(cover,TweenInfo.new(.35,Enum.EasingStyle.Quint),{Position=UDim2.new(.5,0,.5,30)}):Play()
+	end
 end
 main.Modal=true
 local function toggleJournal()
 	if card.Visible and not finished then close() else showCard() end
 end
-local input=game:GetService("UserInputService")
-if input.TouchEnabled then
-	head.Position=UDim2.fromOffset(12,10)
-end
-local journalPosition=if input.TouchEnabled then UDim2.new(1,-104,0,10) else UDim2.new(1,-104,1,-56)
-button(gui,if input.KeyboardEnabled then "수첩 [N]" else "수첩",journalPosition,UDim2.fromOffset(94,36),toggleJournal)
+local corner=if input.TouchEnabled then function(row) return UDim2.new(1,-150,0,10+row*36) end else function(row) return UDim2.new(1,-160,1,-44-row*36) end
+keycap(gui,if input.KeyboardEnabled then "N" else "◆","수첩",corner(0),toggleJournal)
 input.InputBegan:Connect(function(key,handled)
 	if not handled and key.KeyCode==Enum.KeyCode.N then toggleJournal() end
 end)
-local warning=text(gui,"",UDim2.new(.5,0,.19,0),UDim2.new(.82,0,0,28),17,Color3.fromRGB(255,202,176))
-warning.AnchorPoint=Vector2.new(.5,0);warning.TextXAlignment=Enum.TextXAlignment.Center;warning.TextStrokeTransparency=.35
+local warning=text(gui,"",UDim2.new(.5,0,.19,0),UDim2.new(.82,0,0,30),22,Color3.fromRGB(214,40,36),Enum.Font.SourceSansBold)
+warning.AnchorPoint=Vector2.new(.5,0);warning.TextXAlignment=Enum.TextXAlignment.Center;warning.TextStrokeTransparency=.2
+RunService.RenderStepped:Connect(function()
+	if warning.Text~="" then
+		warning.Position=UDim2.new(.5,math.random(-2,2),.19,math.random(-1,1))
+		warning.TextTransparency=.1+.25*math.abs(math.sin(os.clock()*5))
+	end
+end)
+
+-- Custom prompts: the key in a square cap that fills red while held, the action beside it.
+local PPS=game:GetService("ProximityPromptService")
+PPS.PromptShown:Connect(function(prompt,inputType)
+	if prompt.Style~=Enum.ProximityPromptStyle.Custom then return end
+	local bb=create("BillboardGui",player.PlayerGui,{Name="Prompt",Adornee=prompt.Parent,AlwaysOnTop=true,Active=true,ResetOnSpawn=false,Size=UDim2.fromOffset(240,56),SizeOffset=Vector2.new(.42,0),LightInfluence=0,MaxDistance=60})
+	local cap=create("TextButton",bb,{Text="",AutoButtonColor=false,Position=UDim2.fromOffset(0,8),Size=UDim2.fromOffset(40,40),BackgroundColor3=ink,BackgroundTransparency=.25,BorderSizePixel=0,ClipsDescendants=true})
+	create("UICorner",cap,{CornerRadius=UDim.new(0,4)})
+	create("UIStroke",cap,{Color=paper,Transparency=.3,Thickness=1.5,ApplyStrokeMode=Enum.ApplyStrokeMode.Border})
+	local fill=create("Frame",cap,{AnchorPoint=Vector2.new(0,1),Position=UDim2.fromScale(0,1),Size=UDim2.fromScale(1,0),BackgroundColor3=blood,BorderSizePixel=0})
+	local key=if inputType==Enum.ProximityPromptInputType.Touch then "◆"
+		elseif inputType==Enum.ProximityPromptInputType.Gamepad then "X"
+		else prompt.KeyboardKeyCode.Name -- not GetStringForKeyCode: that follows the IME and shows ㄷ for E on a Korean layout
+	local k=text(cap,key~="" and key or "E",UDim2.fromScale(0,0),UDim2.fromScale(1,1),18,paper,Enum.Font.GothamBold)
+	k.TextXAlignment=Enum.TextXAlignment.Center;k.ZIndex=2
+	local object=text(bb,prompt.ObjectText,UDim2.fromOffset(52,6),UDim2.new(1,-52,0,18),14,dim)
+	local action=text(bb,prompt.ActionText,UDim2.fromOffset(52,24),UDim2.new(1,-52,0,24),20,paper,Enum.Font.SourceSansBold)
+	for _,l in {object,action} do fadeIn(l,.25) end
+	local hold
+	local c1=prompt.PromptButtonHoldBegan:Connect(function()
+		hold=Tween:Create(fill,TweenInfo.new(prompt.HoldDuration,Enum.EasingStyle.Linear),{Size=UDim2.fromScale(1,1)});hold:Play()
+	end)
+	local c2=prompt.PromptButtonHoldEnded:Connect(function()
+		if hold then hold:Cancel() end
+		Tween:Create(fill,TweenInfo.new(.15),{Size=UDim2.fromScale(1,0)}):Play()
+	end)
+	local c3=prompt.Triggered:Connect(function()
+		fill.Size=UDim2.fromScale(1,1);Tween:Create(fill,TweenInfo.new(.35),{Size=UDim2.fromScale(1,0)}):Play()
+	end)
+	cap.InputBegan:Connect(function(io)
+		if io.UserInputType==Enum.UserInputType.Touch or io.UserInputType==Enum.UserInputType.MouseButton1 then prompt:InputHoldBegin() end
+	end)
+	cap.InputEnded:Connect(function(io)
+		if io.UserInputType==Enum.UserInputType.Touch or io.UserInputType==Enum.UserInputType.MouseButton1 then prompt:InputHoldEnd() end
+	end)
+	prompt.PromptHidden:Once(function()
+		c1:Disconnect();c2:Disconnect();c3:Disconnect()
+		bb:Destroy()
+	end)
+end)
 
 local function cue(pitch,volume)
 	local s=create("Sound",SoundService,{SoundId="rbxasset://sounds/volume_slider.ogg",PlaybackSpeed=pitch,Volume=volume})
@@ -342,16 +438,16 @@ end
 
 -- Lamp: needed to read shadows, but a lit lamp is how the Echo finds you.
 local lampOn=true
-local lampButton
+local lampLabel
 local function setLamp(on)
 	lampOn=on
 	for _,light in torch:GetChildren() do light.Enabled=on end
-	lampButton.Text=(if on then "손전등: 켜짐" else "손전등: 꺼짐")..(if input.KeyboardEnabled then " [F]" else "")
-	lampButton.BackgroundColor3=if on then Color3.fromRGB(63,76,75) else Color3.fromRGB(34,38,40)
+	lampLabel.Text=if on then "손전등 켜짐" else "손전등 꺼짐"
+	lampLabel.TextColor3=if on then paper else dim
 	signal:FireServer("lamp",on)
 	cue(if on then 1.6 else 1.2,.18)
 end
-lampButton=button(gui,"",if input.TouchEnabled then UDim2.new(1,-104,0,52) else UDim2.new(1,-104,1,-98),UDim2.fromOffset(94,36),function() setLamp(not lampOn) end)
+_,lampLabel=keycap(gui,if input.KeyboardEnabled then "F" else "◆","",corner(1),function() setLamp(not lampOn) end)
 input.InputBegan:Connect(function(key,handled)
 	if not handled and key.KeyCode==Enum.KeyCode.F then setLamp(not lampOn) end
 end)
@@ -422,13 +518,16 @@ end
 -- Departure gates: a panel while you wait under a gate, the edges darkening as the count runs
 -- down, then a fade to black that lifts once the chapter opens.
 local veil=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=20})
-local queuePanel=box(gui,UDim2.new(.5,0,0,18),UDim2.new(.6,0,0,86));queuePanel.AnchorPoint=Vector2.new(.5,0);queuePanel.Visible=false;queuePanel.ZIndex=8
-create("UISizeConstraint",queuePanel,{MaxSize=Vector2.new(380,86)})
-local queueTitle=text(queuePanel,"",UDim2.fromOffset(14,6),UDim2.new(1,-120,0,20),13,brass)
-local queueCount=text(queuePanel,"",UDim2.fromOffset(14,26),UDim2.new(1,-120,0,30),22)
-local queueRiders=text(queuePanel,"",UDim2.fromOffset(14,58),UDim2.new(1,-120,0,20),13)
-for _,l in {queueTitle,queueCount,queueRiders} do l.ZIndex=9 end
-local leave=button(queuePanel,"나가기",UDim2.new(1,-102,.5,-16),UDim2.fromOffset(90,32),function()
+local queuePanel=create("Frame",gui,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,16),Size=UDim2.fromOffset(380,128),BackgroundTransparency=1,Visible=false,ZIndex=8})
+local queueTitle=text(queuePanel,"",UDim2.fromOffset(0,0),UDim2.new(1,0,0,20),15,blood,Enum.Font.SourceSansBold)
+for _,side in {0,1} do
+	local rule=create("Frame",queuePanel,{AnchorPoint=Vector2.new(side,.5),Position=UDim2.new(side,0,0,10),Size=UDim2.fromOffset(56,1),BackgroundColor3=blood,BorderSizePixel=0})
+	create("UIGradient",rule,{Transparency=NumberSequence.new(if side==0 then 1 else 0,if side==0 then 0 else 1)})
+end
+local queueCount=text(queuePanel,"",UDim2.fromOffset(0,22),UDim2.new(1,0,0,44),36,paper,Enum.Font.Antique)
+local queueRiders=text(queuePanel,"",UDim2.fromOffset(0,66),UDim2.new(1,0,0,20),15,dim)
+for _,l in {queueTitle,queueCount,queueRiders} do l.ZIndex=9;l.TextXAlignment=Enum.TextXAlignment.Center end
+local leave=lineButton(queuePanel,"나가기",UDim2.new(.5,-50,0,92),UDim2.fromOffset(100,28),paper,function()
 	signal:FireServer("leave")
 end)
 leave.ZIndex=9
@@ -439,7 +538,7 @@ local function showQueue(n,left,riders)
 	if not book then return end
 	queueSeen=os.clock()
 	queuePanel.Visible=true
-	queueTitle.Text=book.number.."   /   "..book.title
+	queueTitle.Text=book.number.."  ·  "..book.title
 	local secs=math.ceil(left)
 	queueCount.Text=if secs>0 then secs.."초 뒤 출발" else "출발합니다…"
 	queueRiders.Text=if riders>1 then "문 아래 "..riders.."명" else "문 아래 혼자"
@@ -483,7 +582,7 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if chapter~=0 and (e=="open" or e=="resume" or e=="unlock") then
 		setDoor(chapter,step==#book.objectives)
 	end
-	chapterLabel.Text=if chapter==0 then "무영야담   /   무영역" else book.number.."   /   "..book.title
+	chapterLabel.Text=if chapter==0 then "무영야담  ·  무영역" else book.number.."  ·  "..book.title
 	goal.Text=if finished then "사건 기록을 모았다." else book.objectives[step]
 	if chapter==1 and step==2 then goal.Text..="  ("..bells.."/3)" end
 	if e=="open" or e=="caught" or finished or chapter==0 then
