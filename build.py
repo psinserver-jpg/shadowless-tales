@@ -642,35 +642,48 @@ for z in range(56,196,16):
     for x in [-71.2,71.2]:
         rod('Eave cord',(x,8.1,z),(x,6.9,z),.05,'2E2A26','metal')
         part('Eave lantern',x,6.2,z,1.1,1.4,1.1,'A8784A','neon',solid=False)
-# Departure gates: a red 홍살문 over a raised stone square in the open court on either side
-# of the royal way. Walking in under one starts a short countdown, and everyone still standing
-# inside when it runs out sets out together. 'Departure<n>' is the invisible zone the director reads.
+# Departure gates: 홍살문 as they stand before shrines and royal tombs, in the open court on
+# either side of the royal way. Two tall round red pillars on stone bases, a lower and an upper
+# crossbeam, a row of square red arrows (살) rising from the lower beam past the top, and a
+# red-and-blue taegeuk at the top centre with a trident above it. No roof, no doors.
+# Walking in under one starts a short countdown, and everyone still standing inside when it
+# runs out sets out together. 'Departure<n>' is the invisible zone the director reads.
+TAEGEUK='133365065386010'
 def departure(x,z,n,num,title,tint):
     face=1 if x<0 else -1  # toward the royal way
-    part('Departure stone',x,.25,z,10,.5,10,'A39E91','stone')
-    for dz in [-5.15,5.15]:part('Departure curb',x,.32,z+dz,10.6,.64,.3,'8E8A7E','stone')
-    for dx in [-5.15,5.15]:part('Departure curb',x+dx,.32,z,.3,.64,10.6,'8E8A7E','stone')
-    for dz in [-4.6,4.6]:part('Departure glow',x,.52,z+dz,9.2,.06,.18,tint,'neon',solid=False)
-    for dx in [-4.6,4.6]:part('Departure glow',x+dx,.52,z,.18,.06,9.2,tint,'neon',solid=False)
-    RG='9A2E22'
-    for dz in [-4.4,4.4]:
-        part('Gate plinth',x,.9,z+dz,1.4,.8,1.4,'86847C','stone')
-        rod('Hongsal pillar',(x,1.2,z+dz),(x,12.4,z+dz),.75,RG)
-    for y in [8.4,11.2]:rod('Hongsal beam',(x,y,z-5.2),(x,y,z+5.2),.5,RG)
-    k=-3.9
-    while k<=3.95:
-        if abs(k)>.9:
-            rod('Hongsal arrow',(x,8.4,z+k),(x,12.6,z+k),.13,RG)
-            part('Arrow tip',x,12.75,z+k,.22,.35,.22,'2E2A26','metal',solid=False)
-        k+=.6
-    part('Taegeuk',x,9.8,z,.16,1.7,1.7,'B33A2C','smooth',shape=2,solid=False)
-    part('Taegeuk',x,9.45,z,.18,1.0,1.0,'2E4F86','smooth',shape=2,solid=False)
-    part('Tablet base',x+face*6.4,.5,z,1.2,1,3.4,'86847C','stone')
-    sign('Departure tablet',num+'\n'+title,x+face*6.4,2.3,z,3.4,2.6,tint,'F2DAA9',yaw=90)
-    for dz in [-6,6]:
-        rod('Lantern post',(x+face*5.6,.5,z+dz),(x+face*5.6,5.2,z+dz),.25,'3A2A1E')
-        q=part('Gate lantern',x+face*5.6,5.7,z+dz,1,1.3,1,'E8A060','neon',solid=False);lamp(q,'FFB46A',16,.8)
-    zone=part('Departure'+str(n),x,3.6,z,9.4,7,9.4,'FFFFFF','smooth',solid=False)
+    RG='8E2B20'
+    half=7                 # pillars stand 14 studs apart, about five metres
+    low,up,top=17.5,22.5,24.4
+    # A pad of dressed granite where the way passes under the gate.
+    part('Departure stone',x,.14,z,10,.28,14.6,'A39E91','stone')
+    for dz in [-7.45,7.45]:part('Departure curb',x,.2,z+dz,10.4,.4,.3,'8E8A7E','stone')
+    for dx in [-5.15,5.15]:part('Departure curb',x+dx,.2,z,.3,.4,15.2,'8E8A7E','stone')
+    for dz in [-half,half]:
+        part('Gate base',x,.35,z+dz,2.6,.7,2.6,'86847C','stone')
+        part('Gate plinth',x,1.15,z+dz,1.9,.9,1.9,'928D80','stone')
+        rod('Hongsal pillar',(x,1.6,z+dz),(x,top,z+dz),1.15,RG)
+        part('Pillar cap',x,top+.18,z+dz,.36,1.3,1.3,'2A2422','wood',tilt=90,shape=2)
+    for y,w in [(low,.8),(up,.75)]:
+        part('Hongsal beam',x,y,z,w,w,2*half+.9,RG)
+    # The arrows: square red staves, each ending in a flat spearhead.
+    k=-half+.75
+    while k<=half-.7:
+        part('Hongsal arrow',x,(low+top+.9)/2,z+k,.2,top+.9-low,.2,RG)
+        part('Arrow head',x,top+1.15,z+k,.34,.34,.12,RG,yaw=90,tilt=45,solid=False)
+        k+=.75
+    # Taegeuk at the top centre, a trident above it.
+    t=part('Taegeuk',x,up+2.1,z,.3,3.3,3.3,'1E1A18','smooth',shape=2,solid=False)
+    for f in [0,3]:
+        d=item(t,'Decal','Taegeuk face');prop(d,'token','Face',f)
+        prop(d,'Content','Texture',{'url':'rbxassetid://'+TAEGEUK})
+    rod('Trident shaft',(x,up+3.7,z),(x,up+7.4,z),.18,RG)
+    part('Trident bar',x,up+5.6,z,.18,.18,1.7,RG)
+    for dz in [-.8,.8]:rod('Trident prong',(x,up+5.6,z+dz),(x,up+6.8,z+dz),.16,RG)
+    for dz,y in [(-.8,up+6.8),(0,up+7.4),(.8,up+6.8)]:
+        part('Trident tip',x,y+.2,z+dz,.3,.3,.12,RG,yaw=90,tilt=45,solid=False)
+    part('Tablet base',x+face*7,.5,z,1.2,1,3.4,'86847C','stone')
+    sign('Departure tablet',num+'\n'+title,x+face*7,2.3,z,3.4,2.6,tint,'F2DAA9',yaw=90)
+    zone=part('Departure'+str(n),x,3.6,z,10,7,14,'FFFFFF','smooth',solid=False)
     prop(zone,'float','Transparency',1)
 departure(-46,128,1,'제1장','우물 속의 달','304A49')
 departure(46,128,2,'제2장','마지막 출석','563E40')

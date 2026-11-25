@@ -85,7 +85,7 @@ signal.OnServerEvent:Connect(function(p,cmd,arg)
 		local root=rootOf(p)
 		s.gate,s.away=nil,time()+2.5
 		if zone and root then
-			local out=zone.Position+Vector3.new(if zone.Position.X<0 then 11 else -11,0,0)
+			local out=zone.Position+Vector3.new(if zone.Position.X<0 then 10 else -10,0,0)
 			p.Character:PivotTo(CFrame.lookAt(Vector3.new(out.X,3,out.Z),Vector3.new(0,3,out.Z)))
 		end
 	end
