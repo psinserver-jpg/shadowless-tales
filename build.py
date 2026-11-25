@@ -68,6 +68,14 @@ def sign(name,txt,x,y,z,w,h,bg='293B3C',fg='F2DAA9',yaw=180):
         prop(label,'bool','AutoLocalize','false');prop(label,'float','BackgroundTransparency',1);prop(label,'bool','TextScaled','true');prop(label,'bool','TextWrapped','true');prop(label,'token','Font',2)
         prop(label,'string','Text',txt);prop(label,'Color3','TextColor3',color(fg))
     return p
+PLAQUES={'光化門':'77385524178222','勤政殿':'81415918908515','思政門':'109888169906478'}
+def plaque(text,x,y,z,w,h,yaw=180):
+    # A hyeonpan: gilt hanja on black inside a painted frame, from an image (Roblox has no brush script).
+    p=part('Hyeonpan '+text,x,y,z,w,h,.3,'141211',yaw=yaw)
+    for face in [5,2]:
+        d=item(p,'Decal','Hyeonpan face');prop(d,'token','Face',face)
+        prop(d,'Content','Texture',{'url':'rbxassetid://'+PLAQUES[text]})
+    return p
 def interaction(p,key,title,action):
     q=item(p,'ProximityPrompt',key);prop(q,'bool','AutoLocalize','false');prop(q,'string','ObjectText',title);prop(q,'string','ActionText',action)
     prop(q,'float','HoldDuration',.35);prop(q,'float','MaxActivationDistance',9);prop(q,'bool','RequiresLineOfSight','false')
@@ -75,7 +83,7 @@ def note(key,x,y,z,yaw=0):
     # A scrap of paper that can be read; the text lives in Chapters.notes.
     p=part('Note',x,y,z,.9,.04,1.2,'DCD2B6','smooth',yaw=yaw,solid=False)
     part('Note ink',x,y+.025,z,.6,.01,.8,'4A4037','smooth',yaw=yaw,solid=False)
-    interaction(p,key,'Note','Read')
+    interaction(p,key,'쪽지','읽기')
     return p
 def hidespot(kind,x,z,yaw):
     # A place to hide. The prompt part faces out along its LookVector; the director uses that to let you out.
@@ -86,18 +94,18 @@ def hidespot(kind,x,z,yaw):
             part('Wardrobe door',x+fx*1.02+rx*k*.78,3.4,z+fz*1.02+rz*k*.78,1.5,5.8,.06,'6E4632','wood',yaw=yaw,solid=False)
             part('Brass pull',x+fx*1.07+rx*k*.15,3.6,z+fz*1.07+rz*k*.15,.08,.5,.05,'B08C4A','metal',yaw=yaw,solid=False)
         for y in [4.6,4.9,5.2]:part('Vent slat',x+fx*1.06,y,z+fz*1.06,2.6,.06,.04,'1A120E','wood',yaw=yaw,solid=False)
-        label,action='Wardrobe','Hide'
+        label,action='옷장','숨기'
     elif kind=='locker':
         body=part('Hiding place',x,3.6,z,2.0,7.2,1.8,'52605A','metal',yaw=yaw)
         a=radians(yaw);fx,fz=-sin(a),-cos(a)
         part('Locker door',x+fx*.92,3.6,z+fz*.92,1.8,7.0,.05,'5E6D66','metal',yaw=yaw,solid=False)
         for y in [6.1,6.35,6.6]:part('Vent slat',x+fx*.96,y,z+fz*.96,1.2,.08,.04,'161A19','metal',yaw=yaw,solid=False)
-        sign('Locker label','CLEANING',x+fx*.98,5.3,z+fz*.98,1.3,.35,'D8D0B6','2E2A26',yaw=yaw+180)
-        label,action='Cleaning locker','Hide'
+        sign('Locker label','청소함',x+fx*.98,5.3,z+fz*.98,1.3,.35,'D8D0B6','2E2A26',yaw=yaw+180)
+        label,action='청소 도구함','숨기'
     else:
         body=part('Hiding place',x,3.4,z,4.2,6.6,.12,'4B3A3A','fabric',yaw=yaw,solid=False)
         rod('Curtain rail',(x,6.8,z-2.2),(x,6.8,z+2.2),.08,'8E9186','metal')
-        label,action='Curtain','Hide behind'
+        label,action='커튼','뒤에 숨기'
     interaction(body,'Hide',label,action)
     return body
 def ground(w,d,c,mat='grass'): part('Ground',0,-1,0,w,2,d,c,mat)
@@ -225,9 +233,9 @@ for x in [-27.6,-24.4]:part('Buffer beam',x,1.25,38.2,.7,.7,.4,'2A2A2A','metal')
 part('Buffer stripes',-26,1.2,38.25,4.4,.5,.06,'D8B16B','smooth',solid=False)
 for x in range(-20,23,3):part('Warning stripe',x,.25,-22,2,.08,.4,'D8B16B','smooth',solid=False)
 pavilion(0,-6,41,17,10)
-sign('Station nameboard','MUYEONG STATION',0,8.1,2.3,12,2.7)
-sign('Timetable','LAST TRAIN  23:58',0,5,-13,15,1.4)
-for x,n,t in [(-11,'Chapter I','The Moon in the Well'),(11,'Chapter II','Last Roll Call')]:
+sign('Station nameboard','무 영 역',0,8.1,2.3,12,2.7)
+sign('Timetable','막차  23:58',0,5,-13,15,1.4)
+for x,n,t in [(-11,'제1장','우물 속의 달'),(11,'제2장','마지막 출석')]:
     part('Ticket counter',x,1.7,-6,6,3.4,3,'533F38','plank')
     sign('Destination',n+'\n'+t,x,4.8,-5.4,7,3.3,'304A49' if x<0 else '563E40')
     lantern(x+4,-8,5.2)
@@ -253,7 +261,7 @@ for z in range(-10,9,4):
     part('Night train window',-23.68,4.4,z+.5,.1,1.6,2.6,'C9B37A','neon',solid=False)
 for z in [-10,8]:part('Bogie',-26,.75,z,3.6,1.1,4,'1E2222','metal')
 p=part('Headlamp',-26,2.6,-13.05,1.2,1.2,.2,'F4EBC8','neon',solid=False);lamp(p,'F4EBC8',30,1.2)
-sign('Night train door','Chapter III\nThe Next Station',-23.55,3.6,-1,3.2,2.4,'3B2F3E',yaw=90)
+sign('Night train door','제3장\n다음 역',-23.55,3.6,-1,3.2,2.4,'3B2F3E',yaw=90)
 for z in range(-31,32,4):
     part('Platform curb',-21,.24,z,.72,.18,3.94,'A4A18F','stone')
     part('Tactile paving',-20.2,.245,z,1.05,.09,3.9,'AD9259','brick',solid=False)
@@ -274,7 +282,7 @@ part('Far platform',-43,.5,0,11,1,86,'5C5B55','stone')
 part('Far platform edge',-37.6,1.05,0,.6,.15,86,'8E8C80','stone')
 for i in range(70):
     part('Weeds',-43+lrng.uniform(-5,5),1.2,lrng.uniform(-42,42),.14,lrng.uniform(.6,1.4),lrng.uniform(.4,.9),lrng.choice(['5B6346','4E5A40','6B6A4C']),'grass',yaw=lrng.uniform(0,180),tilt=lrng.uniform(-15,15),solid=False)
-sign('Closed platform','PLATFORM 2\nNO SERVICE',-44,4.2,-20,6,1.8,'2B2F2E','9C8F78',yaw=90)
+sign('Closed platform','2번 승강장\n운행 중지',-44,4.2,-20,6,1.8,'2B2F2E','9C8F78',yaw=90)
 for dz in [-2.4,2.4]:rod('Sign post',(-44,1,-20+dz),(-44,3.4,-20+dz),.18,'3A3A36','metal')
 for z in [-34,6,34]:
     rod('Dead lamp post',(-45,1,z),(-45,8,z),.3,'3B3D3A','metal')
@@ -297,7 +305,7 @@ part('Notice board',46.75,3.6,-15.5,.3,3.2,4.8,'6B5641','wood')
 for k in range(6):
     part('Missing poster',46.55,2.8+(k//3)*1.5,-17.3+(k%3)*1.6,.04,1.3,1.1,lrng.choice(['DCD3BC','D3C9AE','E3DCC8']),'smooth',solid=False)
     part('Poster photo',46.52,3.05+(k//3)*1.5,-17.3+(k%3)*1.6,.03,.5,.45,'3A3633','smooth',solid=False)
-sign('Hall sign','WAITING ROOM',39,6.4,-14.2,6,1.1,'293B3C')
+sign('Hall sign','대합실',39,6.4,-14.2,6,1.1,'293B3C')
 # Phone booth, its handset off the hook.
 part('Phone booth',44,3.6,10,3,7.2,3,'7C2A26','metal',solid=False)
 glass('Booth glass',42.48,3.8,10,.06,5,2.4,.25)
@@ -414,7 +422,8 @@ for x in [-8,8]:
     for z in [40,48]:rod('Gate pillar',(x,.3,z),(x,9.6,z),1.1,RED)
 for z in [40,48]:part('Gate beam',0,9.8,z,18,.8,.9,GREEN)
 roof(0,10,44,22,12,1.2,True);hip(0,10,44,22,12,1.2,3)
-sign('Gate plaque','승강장  PLATFORMS',0,8.6,48.6,8,1.4,'1E2B2C','E8C27A')
+plaque('思政門',0,8.4,48.7,4.8,1.6)
+sign('Way sign','승강장 가는 길',0,6.6,48.4,3.6,.7,'1E2B2C','E8C27A')
 # The stone gate, in the manner of Gwanghwamun: three arched ways, all barred, and a two-storey
 # gatehouse on top. Nobody leaves Muyeong by the road.
 gz=200
@@ -456,7 +465,7 @@ part('Gatehouse upper',0,19.4,gz,22,5,6,PLASTER,'stone')
 for x in [-11,-5.5,0,5.5,11]:
     for z in [gz-3.05,gz+3.05]:part('Upper post',x,19.4,z,.5,5,.3,RED)
 roof(0,21.9,gz,28,10,1.15,True);hip(0,21.9,gz,28,10,1.15,5)
-sign('Gate plaque','無影門',0,19.6,gz-3.4,6,2,'1E2B2C','E8C27A')
+plaque('光化門',0,19.6,gz-3.4,6.3,2.1)
 # Haechi guard the inside of the gate.
 for x in [-17,17]:
     part('Haechi plinth',x,.8,gz-12,3.4,1.6,4.6,'8E8A7E','stone')
@@ -588,8 +597,8 @@ for x in range(-27,28,6):
         part('Lattice bar',x,upper-2.5,z,4.4,.12,.16,'3A2A1F',solid=False)
 for z in [hz-9.4,hz+9.4]:part('Upper eave beam',0,upper+1,z,64,1,1,GREEN)
 roof(0,upper+1.3,hz,74,28,1.8,True);hip(0,upper+1.3,hz,74,28,1.8,7)
-sign('Grand nameboard','무 영 역',0,upper-2,hz+9.5,12,3.6,'1E2B2C','E8C27A')
-sign('Station nameboard','MUYEONG STATION',0,fy+13.6,90.9,10,1.6)
+plaque('勤政殿',0,upper-2,hz+9.5,10.8,3.6)
+sign('Station nameboard','무 영 역',0,fy+13.6,90.9,10,1.6)
 # Inside: a high room, an empty throne before the sun, moon and five peaks, and a departure board.
 part('Coffered ceiling',0,lower+.2,hz,79,.5,26,'2C2622')
 for x in range(-36,37,9):part('Ceiling beam',x,lower-.4,hz,.9,.7,26,'5E4532')
@@ -612,7 +621,7 @@ for px in [-8.2,8.2]:
     part('Pine crown',sx+px,sy+1,sz+.32,2.2,1.4,.06,'2E5A3E','smooth',solid=False)
 p=part('Throne glow',0,fy+6,67,.4,.4,.4,'F2C07A','neon',solid=False);prop(p,'float','Transparency',1);lamp(p,'E8A66A',20,.9)
 for x in [-7,7]:rod('Board chain',(x,lower,86),(x,fy+13.8,86),.1,'2E2A26','metal')
-sign('Departure board','DEPARTURES   출발\n23:58   CANCELLED\n23:58   CANCELLED\n23:58   ———',0,fy+11.5,86,16,5.4,'141A1A','E8B85A')
+sign('Departure board','출  발\n23:58   운행 취소\n23:58   운행 취소\n23:58   ———',0,fy+11.5,86,16,5.4,'141A1A','E8B85A')
 for x in [-24,24]:
     rod('Lantern chain',(x,lower,hz+2),(x,fy+12,hz+2),.12,'2E2A26','metal')
     p=part('Paper lantern',x,fy+10.2,hz+2,3,4,3,'FFB875','neon',solid=False);lamp(p,'FFC483',32,1.2)
@@ -622,7 +631,7 @@ for x in [-30,-19,19,30]:
         part('Bench',x,fy+1.6,z,7,.4,1.8,'805A45','plank')
         part('Backrest',x,fy+2.5,z+.84,7,1.7,.25,'684D40')
         for dx in [-2.5,2.5]:part('Bench leg',x+dx,fy+.75,z,.4,1.5,1.2,'454B4E','metal')
-for x in [-39.4,39.4]:sign('Ticket window','매표 TICKETS\n— CLOSED —',x,fy+5.5,hz,7,2.8,'293B3C','D9C49A',yaw=90)
+for x in [-39.4,39.4]:sign('Ticket window','매 표 소\n— 영업 종료 —',x,fy+5.5,hz,7,2.8,'293B3C','D9C49A',yaw=90)
 # Night viewing: warm light thrown up the front of the hall, lanterns hung along the eaves.
 for x in [-30,-10,10,30]:
     p=part('Uplight',x,T1+.3,103,1,.4,1,'3A3630','metal',solid=False);lamp(p,'FFB46A',30,1.1)
@@ -663,9 +672,9 @@ def departure(x,z,n,num,title,tint):
         q=part('Gate lantern',x+face*5.6,5.7,z+dz,1,1.3,1,'E8A060','neon',solid=False);lamp(q,'FFB46A',16,.8)
     zone=part('Departure'+str(n),x,3.6,z,9.4,7,9.4,'FFFFFF','smooth',solid=False)
     prop(zone,'float','Transparency',1)
-departure(-46,128,1,'Chapter I','The Moon in the Well','304A49')
-departure(46,128,2,'Chapter II','Last Roll Call','563E40')
-departure(-46,168,3,'Chapter III','The Next Station','3B2F3E')
+departure(-46,128,1,'제1장','우물 속의 달','304A49')
+departure(46,128,2,'제2장','마지막 출석','563E40')
+departure(-46,168,3,'제3장','다음 역','3B2F3E')
 # Bugaksan stands behind the hall, and ridges close every other side.
 part('Mountain',0,-10,-300,340,340,340,'2E3B40','slate',solid=False,shape=0)
 for i in range(26):
@@ -705,19 +714,19 @@ for i in range(12):
     a=i*pi/6
     part('Well stone',-23+3*cos(a),1.15,5+3*sin(a),1.63,2.3,1,'7B817E','stone',yaw=90-i*30)
 part('Well water',-23,1.5,5,5,.15,5,'354E55','smooth',solid=False)
-q=part('Hair ribbon',-23,2.44,8,2.2,.2,.8,'BA4845','fabric',yaw=-14,solid=False);interaction(q,'Ribbon','Red hair ribbon','Untie ribbon')
+q=part('Hair ribbon',-23,2.44,8,2.2,.2,.8,'BA4845','fabric',yaw=-14,solid=False);interaction(q,'Ribbon','빨간 머리끈','리본 풀기')
 pavilion(0,-33,22,12)
-sign('Shrine sign','VILLAGE SHRINE',0,6.25,-28.4,6.5,1.3)
-for x,word,tag,hue in [(-6,'Bird','Bird','B89459'),(0,'Water','Water','749FAD'),(6,'Moon','Moon','C8C0A1')]:
+sign('Shrine sign','서 낭 당',0,6.25,-28.4,6.5,1.3)
+for x,word,tag,hue in [(-6,'새','Bird','B89459'),(0,'물','Water','749FAD'),(6,'달','Moon','C8C0A1')]:
     part('Bell cord',x,5.45,-32,.14,2.5,.14,'78624A')
     q=part('Bell',x,3.8,-32,2.15,1.95,2.15,hue,'metal',solid=False,shape=0)
     sign('Bell marker',word,x,2.45,-30.85,1.8,1)
-    interaction(q,tag,word+' bell','Ring')
+    interaction(q,tag,word+' 방울','울리기')
 pavilion(0,38,13,6,6.8)
 for x in [-2.3,2.3]:
     part('Sealed door',x,2.4,38,4.5,4.8,.48,'724737','plank',solid=False)
-q=sign('Gate sign','MUYEONG VILLAGE',0,4.7,38,8.2,1.3);interaction(q,'VillageExit','Village gate','Cross threshold')
-sign('Fingerpost','← Well     Shrine ↑',-8,3.8,18,9,1.3)
+q=sign('Gate sign','무 영 마 을',0,4.7,38,8.2,1.3);interaction(q,'VillageExit','마을 문','문턱 넘기')
+sign('Fingerpost','← 우물     서낭당 ↑',-8,3.8,18,9,1.3)
 # Stone courses, the well windlass and domestic storage along the lanes.
 for x,z in [(-26,28),(26,23),(26,-11),(-27,-18)]:
     part('Stone plinth',x,.32,z+.3,14,.62,11.5,'85847C','cobble')
@@ -855,7 +864,7 @@ for side in [-1,1]:
             part('Classroom jamb',side*8,3.9,z+dz,.75,7.8,.31,'81715B')
         part('Door head',side*8,7.77,z,.78,.42,8,'7F715D')
     wall('Classroom partition',side*21,0,26,.55,10,'ADAE9B')
-for x,z,title in [(-22,17,'Room 3-1'),(22,17,'Study Hall'),(-22,-17,'PA Room'),(22,-17,'Duty Office')]:
+for x,z,title in [(-22,17,'3학년 1반'),(22,17,'자습실'),(-22,-17,'방송실'),(22,-17,'숙직실')]:
     sign('Room sign',title,7.75*(1 if x>0 else -1),7.8,z,6.4,1.5,yaw=90 if x<0 else -90)
     p=part('Fluorescent light',x,9.6,z,6,.16,.75,'D0DEB8','neon',solid=False);lamp(p,'E7EABD',28,1.8)
     for xx in [x-4,x+3]:
@@ -876,15 +885,15 @@ part('School roof',0,11.7,0,68,.9,84,'4A5456','slate')
 def deskprop(x,z,key,title,act,c):
     part('Lectern',x,1.6,z,5,3.2,2.6,'726148','plank')
     p=part(title,x,3.45,z,2.4,.44,1.4,c,'smooth',solid=False);interaction(p,key,title,act)
-deskprop(-21,10,'Roll','Torn register','Read register','DCC99A')
-deskprop(22,-10,'Power','Backup power','Flip switch','BF624D')
-for x,z,tag,word in [(-28,-24,'Voice1','Isol Kang'),(-21,-24,'Voice2','Yeoul Han'),(-14,-24,'Voice3','Saebom Yun')]:
-    deskprop(x,z,tag,word,'Call name','738780');sign('Microphone label',word,x,4.4,z-1,3.7,1)
+deskprop(-21,10,'Roll','찢어진 출석부','출석부 읽기','DCC99A')
+deskprop(22,-10,'Power','비상 전원','스위치 올리기','BF624D')
+for x,z,tag,word in [(-28,-24,'Voice1','강이솔'),(-21,-24,'Voice2','한여울'),(-14,-24,'Voice3','윤새봄')]:
+    deskprop(x,z,tag,word,'이름 부르기','738780');sign('Microphone label',word,x,4.4,z-1,3.7,1)
 for x in [-2.3,2.3]:
     part('Sealed door',x,3.1,-40,4.5,6.2,.48,'4A615B','metal',solid=False)
-q=sign('Rear door','FIRE EXIT',0,4.4,-39,7,2,'325749');interaction(q,'SchoolExit','North exit','Leave school')
-sign('School directory','← Room 3-1     Study Hall →',0,8,20,12,1.4)
-sign('School directory','← PA Room     Duty Office →',0,8,-10,12,1.4)
+q=sign('Rear door','비 상 구',0,4.4,-39,7,2,'325749');interaction(q,'SchoolExit','북쪽 출구','학교 나가기')
+sign('School directory','← 3학년 1반     자습실 →',0,8,20,12,1.4)
+sign('School directory','← 방송실     숙직실 →',0,8,-10,12,1.4)
 # Terrazzo joints, boilers, conduit and teaching equipment remain clear of the walking route.
 for x in [-5,-2.5,0,2.5,5]:
     part('Terrazzo joint',x,.176,0,.032,.02,83,'5F6963','stone',solid=False)
@@ -946,8 +955,8 @@ for s in [-1,1]:
 part('Child shoes',-6.25,1.85,26.5,.5,.22,.32,'C24B3F','smooth',solid=False)
 part('Child shoes',-6.25,1.85,26.95,.5,.22,.32,'C24B3F','smooth',solid=False)
 # Hall notices, a founder's portrait over the fire exit, a trophy case and an extinguisher.
-for s,z,txt in [(-1,6,'NO RUNNING\nIN THE HALLS'),(1,-4,'MISSING\nHAVE YOU SEEN\nTHIS CHILD?'),(-1,-30,'FIRE DRILL\nMONDAY 9:00')]:
-    sign('Hall notice',txt,s*7.6,6.0,z,2.2,2.4 if 'MISSING' in txt else 1.6,'D8D0B6','2E2A26',yaw=90*-s)
+for s,z,txt in [(-1,6,'복도에서\n뛰지 마시오'),(1,-4,'실종\n이 아이를\n보셨나요?'),(-1,-30,'소방 훈련\n월요일 9:00')]:
+    sign('Hall notice',txt,s*7.6,6.0,z,2.2,2.4 if '실종' in txt else 1.6,'D8D0B6','2E2A26',yaw=90*-s)
 part('Missing photo',7.46,6.55,-4,.03,.75,.62,'3A3734','smooth',solid=False)
 part('Portrait frame',0,9.2,-39.62,3.2,2.4,.18,'4D3B2C','wood')
 part('Portrait',0,9.2,-39.5,2.6,1.8,.04,'2B2A27','smooth',solid=False)
@@ -1056,11 +1065,11 @@ for z in [-15,15]:
     for x in [-3.3,3.3]:part('Gangway wall',x,4.5,z,3.4,9,.6,'59665F','smooth')
     part('Gangway header',0,8,z,3.2,2,.6,'59665F','smooth')
     for x in [-1.75,1.75]:part('Gangway bellows',x,3.5,z,.3,7,2.2,'1E2222','smooth',solid=False)
-for car,(z0,z1) in zip(['CAR 3','CAR 2','CAR 1'],[(15,45),(-15,15),(-45,-15)]):
+for car,(z0,z1) in zip(['3호차','2호차','1호차'],[(15,45),(-15,15),(-45,-15)]):
     zc=next(a for a in alcoves if z0<a<z1)
     for s in [-1,1]:
         for b0,b1 in [(z0+1,zc-2.4),(zc+2.4,z1-1)]:
-            if s==1 and car=='CAR 1' and b0<-40:b0=-39.5
+            if s==1 and car=='1호차' and b0<-40:b0=-39.5
             bc=(b0+b1)/2;bl=b1-b0
             part('Bench seat',s*4.05,1.5,bc,1.9,.5,bl,'3F5E58','smooth')
             part('Bench back',s*4.82,2.65,bc,.3,1.9,bl,'3A5550','smooth')
@@ -1072,25 +1081,25 @@ for car,(z0,z1) in zip(['CAR 3','CAR 2','CAR 1'],[(15,45),(-15,15),(-45,-15)]):
         for z in range(int(z0)+3,int(z1)-1,3):
             rod('Strap',(x,8.75,z),(x,7.75,z),.08,'C9C2A6','fabric')
             part('Strap ring',x,7.55,z,.14,.45,.45,'C9C2A6','smooth',solid=False,shape=0)
-    sign('Car number',car,0,7.75,z1-.6 if car!='CAR 3' else z0+.6,2.4,.7,'1D2626','D7C68F',yaw=180 if car!='CAR 3' else 0)
+    sign('Car number',car,0,7.75,z1-.6 if car!='3호차' else z0+.6,2.4,.7,'1D2626','D7C68F',yaw=180 if car!='3호차' else 0)
     for z in range(int(z0)+3,int(z1),6):
         p=part('Ceiling lamp',0,8.92,z,.55,.16,3.2,'DCE3C8','neon',solid=False);lamp(p,'DCE3C8',13,.32)
-sign('Route map','MUYEONG ─── ○ ─── ○ ─── ?',0,6.9,15.45,6,.8,'D8D2BE','2E3A37',yaw=0)
-sign('Notice','PLEASE DO NOT LOOK AT\nOTHER PASSENGERS’ FEET',-4.72,5.6,-6,3.2,1.4,'C9C0A2','4A2A26',yaw=90)
-sign('Notice','PASSENGERS WITHOUT A TICKET\nWILL BE ASKED TO STAY',4.72,5.6,8,3.4,1.4,'C9C0A2','4A2A26',yaw=-90)
+sign('Route map','무영 ─── ○ ─── ○ ─── ?',0,6.9,15.45,6,.8,'D8D2BE','2E3A37',yaw=0)
+sign('Notice','다른 승객의 발밑을\n보지 마십시오',-4.72,5.6,-6,3.2,1.4,'C9C0A2','4A2A26',yaw=90)
+sign('Notice','표가 없는 승객은\n내리실 수 없습니다',4.72,5.6,8,3.4,1.4,'C9C0A2','4A2A26',yaw=-90)
 # Seat 7, rear carriage: the stub that starts the chapter.
 for n,z in [(5,41),(6,38.5),(7,36),(8,33.5)]:
     sign('Seat number',str(n),-4.65,4.05,z,.8,.6,'202826','D8CFA8',yaw=90)
 q=part('Ticket stub',-4,1.79,36,.95,.06,.55,'D9C9A0','smooth',yaw=12,solid=False)
-interaction(q,'Stub','Seat 7 ticket stub','Read stub')
+interaction(q,'Stub','7번 좌석 표 조각','표 읽기')
 # Emergency brake in the front carriage, and the front door that opens only after it.
 part('Brake housing',4.75,5,-42,.35,1.5,1.1,'6C2A24','metal')
 q=part('Emergency brake',4.4,4.55,-42,.35,.95,.3,'C2362C','smooth',solid=False)
-interaction(q,'Brake','Emergency brake','Pull')
-sign('Brake label','EMERGENCY',4.62,6.05,-42,1.6,.45,'C2362C','F2E6CF',yaw=-90)
+interaction(q,'Brake','비상 제동 손잡이','당기기')
+sign('Brake label','비상',4.62,6.05,-42,1.6,.45,'C2362C','F2E6CF',yaw=-90)
 p=part('Door glow',0,3.2,-45.6,4.6,6.4,.1,'F2EBD5','neon',solid=False)
 for x in [-1.15,1.15]:part('Sealed door',x,3.2,-44.75,2.3,6.4,.3,'4F5A55','metal',solid=False)
-q=sign('Front door sign','NEXT STATION',0,7.3,-44.55,5,1,'1D2626','D7C68F');interaction(q,'TrainExit','Front door','Step off')
+q=sign('Front door sign','다음 역',0,7.3,-44.55,5,1,'1D2626','D7C68F');interaction(q,'TrainExit','앞문','내리기')
 part('Conductor window',0,5,44.85,4,2.2,.1,'111619','glass',solid=False)
 note('Note1',-4,7.3,24,90)
 note('Note2',4.05,1.79,-12,-20)
@@ -1105,7 +1114,7 @@ def passenger(i,s,z,look,coat):
     group=item(pfold,'Folder',f'Passenger{i}')
     skin='958D7D'
     t=part('Torso',s*4.3,3.05,z,.85,1.9,1.45,coat,'smooth',solid=False)
-    interaction(t,f'Passenger{i}','Passenger','Ask for the ticket')
+    interaction(t,f'Passenger{i}','승객','표 달라고 하기')
     for dz in [-.36,.36]:
         part('Thigh',s*3.45,1.95,z+dz,1.5,.48,.55,coat,'smooth',solid=False)
         part('Shin',s*2.75,.98,z+dz,.46,1.62,.5,'2A2B2B','smooth',solid=False)

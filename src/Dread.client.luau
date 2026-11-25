@@ -445,7 +445,7 @@ local function intercom(text, hold)
 	if banked("Chime") then sfx("Chime", .6, 1, "", 1) else
 		for i = 1, 2 do task.delay((i - 1) * .32, function() sound("rbxasset://sounds/electronicpingshort.wav", if i == 1 then .9 else .72, .45) end) end
 	end
-	task.delay(.8, function() whisper("[Intercom]  " .. text, hold or 4, "D8C79A") end)
+	task.delay(.8, function() whisper("[안내 방송]  " .. text, hold or 4, "D8C79A") end)
 end
 
 -- A body made of shadow: the Echo's shape, every surface pitch black.
@@ -539,7 +539,7 @@ end
 
 -- Roll call, whispered from empty classrooms at random.
 task.spawn(function()
-	local names = {"Kang Isol.", "Yun Saebom.", "...Han Yeoul?", "Han Yeoul.", "Present.", "Who is missing?"}
+	local names = {"강이솔.", "윤새봄.", "…한여울?", "한여울.", "네.", "누가 없지?"}
 	while true do
 		task.wait(20 + math.random() * 16)
 		if chapter == 2 and not finished and step < 4 then
@@ -611,7 +611,7 @@ RunService.Heartbeat:Connect(function(dt)
 						if banked("Knock") then sfx("Knock", .8, .85, "", 1) else
 							for i = 0, 2 do task.delay(i * .22, function() sound("rbxasset://sounds/action_jump_land.mp3", .55, .45) end) end
 						end
-						whisper("...let me out.", 1.8, "BFC7C4")
+						whisper("…꺼내 줘.", 1.8, "BFC7C4")
 					end
 				end
 			end
@@ -621,12 +621,12 @@ RunService.Heartbeat:Connect(function(dt)
 		if not wellCalled and (well - root.Position).Magnitude < 11 then
 			wellCalled = true
 			sfx("Whisper", .45, .9, "rbxasset://sounds/uuhhh.mp3", .9)
-			whisper("Unni...? I'm down here.", 3.2, "C9D6DA")
+			whisper("언니…? 나 여기 아래 있어.", 3.2, "C9D6DA")
 		end
 		-- After the bells, a children's song drifts out of the fog.
 		if step >= 3 and not songSung then
 			songSung = true
-			task.delay(3, function() whisper("♪ A bird flew down to drink the water... ♪", 4, "C9D6DA") end)
+			task.delay(3, function() whisper("♪ 새가 물을 마시러 내려와… ♪", 4, "C9D6DA") end)
 		end
 		-- Stand still too long and wet footsteps stop right behind you.
 		if lastPos and (root.Position - lastPos).Magnitude > .3 then stillSince = now end
@@ -728,11 +728,11 @@ if RunService:IsStudio() then
 			blackoutUntil = os.clock() + 3.2
 			task.delay(1.3, function() glimpse(Vector3.new(chapters[2].offset, .2, -30), 1.6) end)
 		elseif name == "heads" then turnHeads()
-		elseif name == "chalk" then chalkboard("WHO IS MISSING?")
+		elseif name == "chalk" then chalkboard("누가 없지?")
 		elseif name == "fogfig" then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			if root then clearFogFig() spawnFogFigure(root) end
-		elseif name == "intercom" then intercom("...next stop... Muyeong. ...Muyeong. ...Muyeong.", 4.5)
+		elseif name == "intercom" then intercom("…다음 역은… 무영. …무영. …무영.", 4.5)
 		elseif name == "shadow" then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 			local fig = root and shadowFigure(1.05)
@@ -779,7 +779,7 @@ for _, left in {true, false} do
 	local panel = create("Frame", drapes, {Position = UDim2.fromScale(if left then 0 else .6, 0), Size = UDim2.fromScale(.4, 1), BackgroundColor3 = hex("2A1E1E"), BorderSizePixel = 0, ZIndex = 8})
 	create("UIGradient", panel, {Rotation = if left then 0 else 180, Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(.75, .1), NumberSequenceKeypoint.new(1, .9)})})
 end
-local leave = create("TextButton", gui, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -24), Size = UDim2.fromOffset(150, 38), Text = "Leave [E]", AutoLocalize = false, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = hex("F1E5CC"), BackgroundColor3 = hex("2B2320"), BorderSizePixel = 0, Visible = false, ZIndex = 9})
+local leave = create("TextButton", gui, {AnchorPoint = Vector2.new(.5, 1), Position = UDim2.new(.5, 0, 1, -24), Size = UDim2.fromOffset(150, 38), Text = "나오기 [E]", AutoLocalize = false, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = hex("F1E5CC"), BackgroundColor3 = hex("2B2320"), BorderSizePixel = 0, Visible = false, ZIndex = 9})
 leave.Activated:Connect(function() signal:FireServer("unhide") end)
 game:GetService("UserInputService").InputBegan:Connect(function(key, handled)
 	if hiding and not handled and key.KeyCode == Enum.KeyCode.E then signal:FireServer("unhide") end
@@ -838,7 +838,7 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 		titleCard(book.number, book.title)
 		if chapter >= 1 then establish(chapter) end
 	elseif e == "resume" and chapter == 0 and cardSerial == 0 then
-		titleCard("무영야담", "Shadowless Tales")
+		titleCard("무영야담", "無影夜譚")
 		establish(0)
 	elseif e == "caught" then
 		jumpscare()
@@ -855,17 +855,17 @@ signal.OnClientEvent:Connect(function(kind, a, b, c, d, e, f)
 		clearCreep()
 		creepNext = 0
 		if chalk then chalk.Text = "" end
-		if chapter == 3 then task.delay(7, function() intercom("...next stop... Muyeong. ...Muyeong. ...Muyeong.", 4.5) end) end
+		if chapter == 3 then task.delay(7, function() intercom("…다음 역은… 무영. …무영. …무영.", 4.5) end) end
 	end
 	if finished or chapter ~= 3 then clearCreep() end
-	if chapter == 2 and step == 2 and previous == 1 then task.delay(1.5, function() chalkboard("WHO IS MISSING?") end) end
-	if chapter == 2 and step == 3 and previous == 2 then task.delay(4, function() chalkboard("Y _ _ U L   H A N") end) end
+	if chapter == 2 and step == 2 and previous == 1 then task.delay(1.5, function() chalkboard("누가 없지?") end) end
+	if chapter == 2 and step == 3 and previous == 2 then task.delay(4, function() chalkboard("한  ○  울") end) end
 	if chapter == 2 and step == 4 and previous == 3 then
-		chalkboard("HERE.")
-		whisper("Present.", 2.6, "BFC7C4")
+		chalkboard("네.")
+		whisper("네.", 2.6, "BFC7C4")
 	end
-	if chapter == 3 and step == 3 and previous == 2 then task.delay(3, function() intercom("Passengers without a shadow, please remain in your seats.") end) end
-	if chapter == 3 and step == 4 and previous == 3 then intercom("This train does not stop here.", 3.5) end
+	if chapter == 3 and step == 3 and previous == 2 then task.delay(3, function() intercom("그림자가 없는 승객께서는 자리에 그대로 앉아 계십시오.") end) end
+	if chapter == 3 and step == 4 and previous == 3 then intercom("이 열차는 이 역에 서지 않습니다.", 3.5) end
 	-- Staged scares, once per chapter, at the moment the story turns.
 	if chapter == 1 and step == 2 and previous == 1 then
 		task.delay(1, function() glimpse(Vector3.new(chapters[1].offset - 23, .3, 5), 2.4, 4) end)

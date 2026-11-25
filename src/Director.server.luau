@@ -155,7 +155,7 @@ hideToggle=function(player,s,spot)
 	if not root then return end
 	local here=Vector3.new(root.Position.X,3.1,root.Position.Z)
 	if s.enemy and s.step>=2 and (s.enemy-here).Magnitude<9 and canSee(s.enemy,here,zones[s.chapter]) then
-		send(player,s,"It is looking right at you. There is no time to hide.","wrong")
+		send(player,s,"그것이 정면으로 당신을 보고 있다. 숨을 시간이 없다.","wrong")
 		return
 	end
 	s.hidden=spot
@@ -193,7 +193,7 @@ RunService.Heartbeat:Connect(function(dt)
 			resetEnemy(s)
 			s.alert=0
 			post(player,s)
-			send(player,s,book.caught or "Someone called your name. You wake beside a lantern, your clues still in your journal.","caught")
+			send(player,s,book.caught or "누군가 당신의 이름을 불렀다. 등불 옆에서 깨어났다. 단서는 수첩에 그대로 남아 있다.","caught")
 			continue
 		end
 		if chase then

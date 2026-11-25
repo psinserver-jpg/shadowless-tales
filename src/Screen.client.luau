@@ -31,7 +31,7 @@ local function button(parent,name,pos,size,fn)
 end
 local head=box(gui,UDim2.new(0,12,1,-82),UDim2.new(.72,0,0,65))
 create("UISizeConstraint",head,{MaxSize=Vector2.new(458,65)})
-local chapterLabel=text(head,"Shadowless Tales",UDim2.fromOffset(15,4),UDim2.new(1,-26,0,22),14,brass)
+local chapterLabel=text(head,"무영야담",UDim2.fromOffset(15,4),UDim2.new(1,-26,0,22),14,brass)
 local goal=text(head,"",UDim2.fromOffset(15,26),UDim2.new(1,-25,0,36),15)
 head.BackgroundTransparency=.29
 create("UIGradient",head,{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.75,.10),NumberSequenceKeypoint.new(1,.83)})})
@@ -44,7 +44,7 @@ narrator.TextXAlignment=Enum.TextXAlignment.Center
 local card=box(gui,UDim2.fromScale(.5,.48),UDim2.new(.86,0,.66,0))
 card.AnchorPoint=Vector2.new(.5,.5);card.BackgroundTransparency=.015;card.Visible=false;card.ZIndex=5
 create("UISizeConstraint",card,{MaxSize=Vector2.new(495,270)})
-local crest=text(card,"SHADOWLESS TALES",UDim2.fromOffset(19,9),UDim2.new(1,-38,0,24),13,brass)
+local crest=text(card,"무영야담",UDim2.fromOffset(19,9),UDim2.new(1,-38,0,24),13,brass)
 local title=text(card,"",UDim2.new(0,18,.15,0),UDim2.new(1,-36,.18,0),23)
 local page=text(card,"",UDim2.new(0,18,.34,0),UDim2.new(1,-36,.39,0),16)
 local chapter,step,bells,finished=0,1,0,false
@@ -52,27 +52,27 @@ local read1,read2,read3=false,false,false
 local currentMessage=""
 local main,back
 local function close() card.Visible=false end
-main=button(card,"Close",UDim2.new(0,18,1,-43),UDim2.new(.49,-22,0,32),function()
+main=button(card,"닫기",UDim2.new(0,18,1,-43),UDim2.new(.49,-22,0,32),function()
 	if finished then signal:FireServer(if chapter<3 then "next" else "station") else close() end
 end)
-back=button(card,"Back to station",UDim2.new(.51,2,1,-43),UDim2.new(.49,-20,0,32),function() signal:FireServer("station") end)
+back=button(card,"역으로 돌아가기",UDim2.new(.51,2,1,-43),UDim2.new(.49,-20,0,32),function() signal:FireServer("station") end)
 local function showCard()
 	local book=chapters[chapter]
 	if finished then
-		crest.Text=book.number.."   /   Case record"
-		title.Text=book.title.." · Complete"
+		crest.Text=book.number.."   /   사건 기록"
+		title.Text=book.title.." · 완료"
 		page.Text=book.ending
-		main.Text=if chapter<3 then "Next chapter" else "Back to station"
+		main.Text=if chapter<3 then "다음 장으로" else "역으로 돌아가기"
 		back.Visible=chapter<3
 	else
-		crest.Text="Shadowless Tales   /   Field journal"
+		crest.Text="무영야담   /   조사 수첩"
 		title.Text=book.title
-		main.Text="Close"
+		main.Text="닫기"
 		back.Visible=chapter~=0
 		if chapter==0 then
-			page.Text="Chapter I  ·  The Moon in the Well"..(if read1 then "   ✓" else "").."\nChapter II  ·  Last Roll Call"..(if read2 then "   ✓" else "").."\nChapter III  ·  The Next Station"..(if read3 then "   ✓" else "").."\n\nWalk in under a red gate in the palace court to set out."
+			page.Text="제1장  ·  우물 속의 달"..(if read1 then "   ✓" else "").."\n제2장  ·  마지막 출석"..(if read2 then "   ✓" else "").."\n제3장  ·  다음 역"..(if read3 then "   ✓" else "").."\n\n궁궐 마당의 홍살문 아래로 걸어 들어가면 출발합니다."
 		elseif step==1 then page.Text=book.opening
-		elseif chapter==2 and step==2 then page.Text="The last entry reads “Y__ul Han.” The missing scrap may be in the Duty Office."
+		elseif chapter==2 and step==2 then page.Text="마지막 줄에 “한○울”이라고 적혀 있다. 빠진 글자는 숙직실에 있을지도 모른다."
 		else page.Text=book.clue end
 	end
 	card.Visible=true
@@ -86,7 +86,7 @@ if input.TouchEnabled then
 	head.Position=UDim2.fromOffset(12,10)
 end
 local journalPosition=if input.TouchEnabled then UDim2.new(1,-104,0,10) else UDim2.new(1,-104,1,-56)
-button(gui,if input.KeyboardEnabled then "Journal [N]" else "Journal",journalPosition,UDim2.fromOffset(94,36),toggleJournal)
+button(gui,if input.KeyboardEnabled then "수첩 [N]" else "수첩",journalPosition,UDim2.fromOffset(94,36),toggleJournal)
 input.InputBegan:Connect(function(key,handled)
 	if not handled and key.KeyCode==Enum.KeyCode.N then toggleJournal() end
 end)
@@ -346,7 +346,7 @@ local lampButton
 local function setLamp(on)
 	lampOn=on
 	for _,light in torch:GetChildren() do light.Enabled=on end
-	lampButton.Text=(if on then "Lamp: on" else "Lamp: off")..(if input.KeyboardEnabled then " [F]" else "")
+	lampButton.Text=(if on then "손전등: 켜짐" else "손전등: 꺼짐")..(if input.KeyboardEnabled then " [F]" else "")
 	lampButton.BackgroundColor3=if on then Color3.fromRGB(63,76,75) else Color3.fromRGB(34,38,40)
 	signal:FireServer("lamp",on)
 	cue(if on then 1.6 else 1.2,.18)
@@ -428,7 +428,7 @@ local queueTitle=text(queuePanel,"",UDim2.fromOffset(14,6),UDim2.new(1,-120,0,20
 local queueCount=text(queuePanel,"",UDim2.fromOffset(14,26),UDim2.new(1,-120,0,30),22)
 local queueRiders=text(queuePanel,"",UDim2.fromOffset(14,58),UDim2.new(1,-120,0,20),13)
 for _,l in {queueTitle,queueCount,queueRiders} do l.ZIndex=9 end
-local leave=button(queuePanel,"Step out",UDim2.new(1,-102,.5,-16),UDim2.fromOffset(90,32),function()
+local leave=button(queuePanel,"나가기",UDim2.new(1,-102,.5,-16),UDim2.fromOffset(90,32),function()
 	signal:FireServer("leave")
 end)
 leave.ZIndex=9
@@ -441,8 +441,8 @@ local function showQueue(n,left,riders)
 	queuePanel.Visible=true
 	queueTitle.Text=book.number.."   /   "..book.title
 	local secs=math.ceil(left)
-	queueCount.Text=if secs>0 then "Setting out in "..secs else "Setting out…"
-	queueRiders.Text=if riders>1 then riders.." travellers under the gate" else "Alone under the gate"
+	queueCount.Text=if secs>0 then secs.."초 뒤 출발" else "출발합니다…"
+	queueRiders.Text=if riders>1 then "문 아래 "..riders.."명" else "문 아래 혼자"
 	if not departing then veil.BackgroundTransparency=1-.45*(1-math.clamp(left/8,0,1)) end
 	if secs~=lastTick then lastTick=secs if secs>0 and secs<=3 then cue(.6+.1*(4-secs),.35) end end
 end
@@ -460,7 +460,7 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if kind=="shadow" then
 		if finished or chapter==0 then return end
 		dest=a;shown=shown or a;pursuing=b;ghost.Parent=workspace
-		warning.Text=if pursuing then "Wet footsteps are closing in." else ""
+		warning.Text=if pursuing then "젖은 발소리가 다가온다." else ""
 		return
 	elseif kind=="queue" then
 		if a then showQueue(a,b,c) else hideQueue() end
@@ -483,8 +483,8 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if chapter~=0 and (e=="open" or e=="resume" or e=="unlock") then
 		setDoor(chapter,step==#book.objectives)
 	end
-	chapterLabel.Text=if chapter==0 then "Shadowless Tales   /   Muyeong Station" else book.number.."   /   "..book.title
-	goal.Text=if finished then "Case record collected." else book.objectives[step]
+	chapterLabel.Text=if chapter==0 then "무영야담   /   무영역" else book.number.."   /   "..book.title
+	goal.Text=if finished then "사건 기록을 모았다." else book.objectives[step]
 	if chapter==1 and step==2 then goal.Text..="  ("..bells.."/3)" end
 	if e=="open" or e=="caught" or finished or chapter==0 then
 		dest=nil;shown=nil;heading=nil;stride=0;foot=0;pursuing=false;ghost.Parent=nil;warning.Text=""
