@@ -2,7 +2,7 @@
 local Chapters = {
 	[0] = {
 		title = "Muyeong Station", number = "Shadowless Tales", offset = 0, startZ = 170,
-		objectives = {"Choose a destination at the ticket counter."},
+		objectives = {"Walk in under a red gate in the palace court."},
 		opening = "Two tickets slipped under my door after the last train. Both bore my missing sister’s name.",
 		notes = {
 			Note1 = "MISSING: Han Yeoul, 9. Last seen on the platform at 23:58. Small red ribbon. If you see her, do not call her name twice.",

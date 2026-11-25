@@ -227,10 +227,9 @@ for x in range(-20,23,3):part('Warning stripe',x,.25,-22,2,.08,.4,'D8B16B','smoo
 pavilion(0,-6,41,17,10)
 sign('Station nameboard','MUYEONG STATION',0,8.1,2.3,12,2.7)
 sign('Timetable','LAST TRAIN  23:58',0,5,-13,15,1.4)
-for x,n,t,k in [(-11,'Chapter I','The Moon in the Well','Book1'),(11,'Chapter II','Last Roll Call','Book2')]:
+for x,n,t in [(-11,'Chapter I','The Moon in the Well'),(11,'Chapter II','Last Roll Call')]:
     part('Ticket counter',x,1.7,-6,6,3.4,3,'533F38','plank')
-    q=sign('Destination',n+'\n'+t,x,4.8,-5.4,7,3.3,'304A49' if x<0 else '563E40')
-    interaction(q,k,t,'Board train')
+    sign('Destination',n+'\n'+t,x,4.8,-5.4,7,3.3,'304A49' if x<0 else '563E40')
     lantern(x+4,-8,5.2)
 for x in [-15,15]:bench(x,17);lantern(x,22)
 s=part('Arrival',0,.45,170,6,.5,5,'77756B','stone',cls='SpawnLocation')
@@ -254,8 +253,7 @@ for z in range(-10,9,4):
     part('Night train window',-23.68,4.4,z+.5,.1,1.6,2.6,'C9B37A','neon',solid=False)
 for z in [-10,8]:part('Bogie',-26,.75,z,3.6,1.1,4,'1E2222','metal')
 p=part('Headlamp',-26,2.6,-13.05,1.2,1.2,.2,'F4EBC8','neon',solid=False);lamp(p,'F4EBC8',30,1.2)
-q=sign('Night train door','Chapter III\nThe Next Station',-23.55,3.6,-1,3.2,2.4,'3B2F3E',yaw=90)
-interaction(q,'Book3','The Next Station','Board train')
+sign('Night train door','Chapter III\nThe Next Station',-23.55,3.6,-1,3.2,2.4,'3B2F3E',yaw=90)
 for z in range(-31,32,4):
     part('Platform curb',-21,.24,z,.72,.18,3.94,'A4A18F','stone')
     part('Tactile paving',-20.2,.245,z,1.05,.09,3.9,'AD9259','brick',solid=False)
@@ -635,6 +633,39 @@ for z in range(56,196,16):
     for x in [-71.2,71.2]:
         rod('Eave cord',(x,8.1,z),(x,6.9,z),.05,'2E2A26','metal')
         part('Eave lantern',x,6.2,z,1.1,1.4,1.1,'A8784A','neon',solid=False)
+# Departure gates: a red 홍살문 over a raised stone square in the open court on either side
+# of the royal way. Walking in under one starts a short countdown, and everyone still standing
+# inside when it runs out sets out together. 'Departure<n>' is the invisible zone the director reads.
+def departure(x,z,n,num,title,tint):
+    face=1 if x<0 else -1  # toward the royal way
+    part('Departure stone',x,.25,z,10,.5,10,'A39E91','stone')
+    for dz in [-5.15,5.15]:part('Departure curb',x,.32,z+dz,10.6,.64,.3,'8E8A7E','stone')
+    for dx in [-5.15,5.15]:part('Departure curb',x+dx,.32,z,.3,.64,10.6,'8E8A7E','stone')
+    for dz in [-4.6,4.6]:part('Departure glow',x,.52,z+dz,9.2,.06,.18,tint,'neon',solid=False)
+    for dx in [-4.6,4.6]:part('Departure glow',x+dx,.52,z,.18,.06,9.2,tint,'neon',solid=False)
+    RG='9A2E22'
+    for dz in [-4.4,4.4]:
+        part('Gate plinth',x,.9,z+dz,1.4,.8,1.4,'86847C','stone')
+        rod('Hongsal pillar',(x,1.2,z+dz),(x,12.4,z+dz),.75,RG)
+    for y in [8.4,11.2]:rod('Hongsal beam',(x,y,z-5.2),(x,y,z+5.2),.5,RG)
+    k=-3.9
+    while k<=3.95:
+        if abs(k)>.9:
+            rod('Hongsal arrow',(x,8.4,z+k),(x,12.6,z+k),.13,RG)
+            part('Arrow tip',x,12.75,z+k,.22,.35,.22,'2E2A26','metal',solid=False)
+        k+=.6
+    part('Taegeuk',x,9.8,z,.16,1.7,1.7,'B33A2C','smooth',shape=2,solid=False)
+    part('Taegeuk',x,9.45,z,.18,1.0,1.0,'2E4F86','smooth',shape=2,solid=False)
+    part('Tablet base',x+face*6.4,.5,z,1.2,1,3.4,'86847C','stone')
+    sign('Departure tablet',num+'\n'+title,x+face*6.4,2.3,z,3.4,2.6,tint,'F2DAA9',yaw=90)
+    for dz in [-6,6]:
+        rod('Lantern post',(x+face*5.6,.5,z+dz),(x+face*5.6,5.2,z+dz),.25,'3A2A1E')
+        q=part('Gate lantern',x+face*5.6,5.7,z+dz,1,1.3,1,'E8A060','neon',solid=False);lamp(q,'FFB46A',16,.8)
+    zone=part('Departure'+str(n),x,3.6,z,9.4,7,9.4,'FFFFFF','smooth',solid=False)
+    prop(zone,'float','Transparency',1)
+departure(-46,128,1,'Chapter I','The Moon in the Well','304A49')
+departure(46,128,2,'Chapter II','Last Roll Call','563E40')
+departure(-46,168,3,'Chapter III','The Next Station','3B2F3E')
 # Bugaksan stands behind the hall, and ridges close every other side.
 part('Mountain',0,-10,-300,340,340,340,'2E3B40','slate',solid=False,shape=0)
 for i in range(26):

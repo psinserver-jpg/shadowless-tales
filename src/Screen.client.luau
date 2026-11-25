@@ -70,7 +70,7 @@ local function showCard()
 		main.Text="Close"
 		back.Visible=chapter~=0
 		if chapter==0 then
-			page.Text="Chapter I  ·  The Moon in the Well"..(if read1 then "   ✓" else "").."\nChapter II  ·  Last Roll Call"..(if read2 then "   ✓" else "").."\nChapter III  ·  The Next Station"..(if read3 then "   ✓" else "").."\n\nChoose a ticket, or board the train on the far rail."
+			page.Text="Chapter I  ·  The Moon in the Well"..(if read1 then "   ✓" else "").."\nChapter II  ·  Last Roll Call"..(if read2 then "   ✓" else "").."\nChapter III  ·  The Next Station"..(if read3 then "   ✓" else "").."\n\nWalk in under a red gate in the palace court to set out."
 		elseif step==1 then page.Text=book.opening
 		elseif chapter==2 and step==2 then page.Text="The last entry reads “Y__ul Han.” The missing scrap may be in the Duty Office."
 		else page.Text=book.clue end
@@ -419,12 +419,60 @@ else
 	end)
 end
 
+-- Departure gates: a panel while you wait under a gate, the edges darkening as the count runs
+-- down, then a fade to black that lifts once the chapter opens.
+local veil=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=20})
+local queuePanel=box(gui,UDim2.new(.5,0,0,18),UDim2.new(.6,0,0,86));queuePanel.AnchorPoint=Vector2.new(.5,0);queuePanel.Visible=false;queuePanel.ZIndex=8
+create("UISizeConstraint",queuePanel,{MaxSize=Vector2.new(380,86)})
+local queueTitle=text(queuePanel,"",UDim2.fromOffset(14,6),UDim2.new(1,-120,0,20),13,brass)
+local queueCount=text(queuePanel,"",UDim2.fromOffset(14,26),UDim2.new(1,-120,0,30),22)
+local queueRiders=text(queuePanel,"",UDim2.fromOffset(14,58),UDim2.new(1,-120,0,20),13)
+for _,l in {queueTitle,queueCount,queueRiders} do l.ZIndex=9 end
+local leave=button(queuePanel,"Step out",UDim2.new(1,-102,.5,-16),UDim2.fromOffset(90,32),function()
+	signal:FireServer("leave")
+end)
+leave.ZIndex=9
+local queueSeen,departing,lastTick=0,false,-1
+local TweenService=game:GetService("TweenService")
+local function showQueue(n,left,riders)
+	local book=chapters[n]
+	if not book then return end
+	queueSeen=os.clock()
+	queuePanel.Visible=true
+	queueTitle.Text=book.number.."   /   "..book.title
+	local secs=math.ceil(left)
+	queueCount.Text=if secs>0 then "Setting out in "..secs else "Setting out…"
+	queueRiders.Text=if riders>1 then riders.." travellers under the gate" else "Alone under the gate"
+	if not departing then veil.BackgroundTransparency=1-.45*(1-math.clamp(left/8,0,1)) end
+	if secs~=lastTick then lastTick=secs if secs>0 and secs<=3 then cue(.6+.1*(4-secs),.35) end end
+end
+local function hideQueue()
+	queuePanel.Visible=false
+	lastTick=-1
+	if not departing then TweenService:Create(veil,TweenInfo.new(.4),{BackgroundTransparency=1}):Play() end
+end
+RunService.Heartbeat:Connect(function()
+	if queuePanel.Visible and os.clock()-queueSeen>.7 then hideQueue() end
+end)
+
 local serial=0
 signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if kind=="shadow" then
 		if finished or chapter==0 then return end
 		dest=a;shown=shown or a;pursuing=b;ghost.Parent=workspace
 		warning.Text=if pursuing then "Wet footsteps are closing in." else ""
+		return
+	elseif kind=="queue" then
+		if a then showQueue(a,b,c) else hideQueue() end
+		return
+	elseif kind=="depart" then
+		departing=true
+		queuePanel.Visible=false
+		cue(.5,.6)
+		TweenService:Create(veil,TweenInfo.new(.9),{BackgroundTransparency=0}):Play()
+		task.delay(6,function()
+			if departing then departing=false TweenService:Create(veil,TweenInfo.new(1),{BackgroundTransparency=1}):Play() end
+		end)
 		return
 	elseif kind~="page" then return end
 	chapter,step,bells,currentMessage,finished,read1,read2,read3=a,b,c,d,f,g,h,i
@@ -440,6 +488,10 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 	if chapter==1 and step==2 then goal.Text..="  ("..bells.."/3)" end
 	if e=="open" or e=="caught" or finished or chapter==0 then
 		dest=nil;shown=nil;heading=nil;stride=0;foot=0;pursuing=false;ghost.Parent=nil;warning.Text=""
+	end
+	if e=="open" and departing then
+		departing=false
+		task.delay(.3,function() TweenService:Create(veil,TweenInfo.new(1.6),{BackgroundTransparency=1}):Play() end)
 	end
 	if e=="open" then
 		local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")

@@ -79,6 +79,15 @@ signal.OnServerEvent:Connect(function(p,cmd,arg)
 		s.dark = not arg
 	elseif cmd=="unhide" and s.hidden then
 		release(p,s)
+	elseif cmd=="leave" and s.gate then
+		-- Step back out toward the royal way and stay out of the queue for a moment.
+		local zone=workspace.Station:FindFirstChild("Departure"..s.gate)
+		local root=rootOf(p)
+		s.gate,s.away=nil,time()+2.5
+		if zone and root then
+			local out=zone.Position+Vector3.new(if zone.Position.X<0 then 11 else -11,0,0)
+			p.Character:PivotTo(CFrame.lookAt(Vector3.new(out.X,3,out.Z),Vector3.new(0,3,out.Z)))
+		end
 	end
 end)
 for chapter,zone in zones do
@@ -204,5 +213,55 @@ RunService.Heartbeat:Connect(function(dt)
 			if s.enemy==dest then s.node=s.node%#book.patrol+1 end
 		end
 		signal:FireClient(player,"shadow",s.enemy,chase)
+	end
+end)
+
+-- Departure gates in the palace court. Standing inside one starts its countdown; whoever is
+-- still inside when it runs out sets out together, so friends can gather under the same gate.
+local COUNTDOWN=8
+local gates={}
+for n=1,3 do
+	local zone=workspace.Station:FindFirstChild("Departure"..n)
+	if zone then gates[n]={zone=zone} end
+end
+local function inside(zone,pos)
+	local p=zone.CFrame:PointToObjectSpace(pos)
+	local h=zone.Size/2
+	return math.abs(p.X)<=h.X and math.abs(p.Z)<=h.Z and p.Y>-h.Y-1 and p.Y<h.Y
+end
+task.spawn(function()
+	while true do
+		task.wait(.2)
+		for n,gate in gates do
+			local riders={}
+			for p,s in sessions do
+				local root=rootOf(p)
+				if root and s.chapter==0 and not s.hidden and not s.leaving and time()>(s.away or 0) and inside(gate.zone,root.Position) then
+					table.insert(riders,p)
+				elseif s.gate==n then
+					s.gate=nil
+					signal:FireClient(p,"queue",nil)
+				end
+			end
+			if #riders==0 then gate.ends=nil continue end
+			gate.ends=gate.ends or time()+COUNTDOWN
+			local left=math.max(0,gate.ends-time())
+			for _,p in riders do
+				sessions[p].gate=n
+				signal:FireClient(p,"queue",n,left,#riders)
+			end
+			if left<=0 then
+				gate.ends=nil
+				for _,p in riders do
+					local s=sessions[p]
+					s.gate,s.leaving=nil,true
+					signal:FireClient(p,"depart",n)
+					task.delay(1.1,function()
+						s.leaving=nil
+						if sessions[p]==s and s.chapter==0 then enter(p,s,n) end
+					end)
+				end
+			end
+		end
 	end
 end)
