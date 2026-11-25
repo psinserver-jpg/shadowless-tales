@@ -431,7 +431,8 @@ task.spawn(function()
 					local s=sessions[p]
 					s.gate,s.leaving=nil,true
 					signal:FireClient(p,"depart",n)
-					task.delay(1.1,function()
+					-- The dark lasts long enough to read the tip shown on it.
+					task.delay(3.4,function()
 						s.leaving=nil
 						if sessions[p]==s and s.chapter==0 then enter(p,s,n) end
 					end)
@@ -1196,7 +1197,8 @@ end
 
 -- Departure gates: a panel while you wait under a gate, the edges darkening as the count runs
 -- down, then a fade to black that lifts once the chapter opens.
-local veil=create("Frame",gui,{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=20})
+-- Reaches up under the top bar inset so the dark covers the whole screen.
+local veil=create("Frame",gui,{Position=UDim2.fromOffset(0,-60),Size=UDim2.new(1,0,1,60),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=1,BorderSizePixel=0,ZIndex=20})
 local queuePanel=create("Frame",gui,{AnchorPoint=Vector2.new(.5,0),Position=UDim2.new(.5,0,0,16),Size=UDim2.fromOffset(380,128),BackgroundTransparency=1,Visible=false,ZIndex=8})
 local queueTitle=text(queuePanel,"",UDim2.fromOffset(0,0),UDim2.new(1,0,0,20),15,blood,Enum.Font.SourceSansBold)
 queueTitle.TextColor3=Color3.fromRGB(224,58,52);queueTitle.TextStrokeTransparency=.15
@@ -1323,6 +1325,26 @@ local departSeal=create("TextLabel",veil,{AnchorPoint=Vector2.new(.5,.5),Positio
 RunService.Heartbeat:Connect(function()
 	departSeal.TextTransparency=veil.BackgroundTransparency
 end)
+-- A tip sits low on the dark while the next place is laid out, and a small count in the
+-- corner shows the pages being turned.
+local tips={
+	"Shift를 누르고 있으면 달린다. 숨이 차면 걸어서 숨을 고른다.",
+	"그림자가 없는 것은 손전등(F) 빛에 비춰 보면 드러난다.",
+	"숨을 곳 앞에서 E를 누르면 숨는다. 발소리가 멀어질 때까지 기다린다.",
+	"수첩(N)에 모은 기록이 다음 길을 알려 준다.",
+}
+local tipLine=create("TextLabel",veil,{AnchorPoint=Vector2.new(.5,1),Position=UDim2.new(.5,0,1,-70),Size=UDim2.new(.6,0,0,24),BackgroundTransparency=1,Text="",Font=Enum.Font.Antique,TextSize=17,TextColor3=paper,TextTransparency=1,TextWrapped=true,ZIndex=21})
+local pageCount=create("TextLabel",veil,{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-28,1,-24),Size=UDim2.fromOffset(260,18),BackgroundTransparency=1,Text="",Font=Enum.Font.Antique,TextSize=13,TextColor3=paper,TextTransparency=1,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=21})
+local departAt=0
+RunService.Heartbeat:Connect(function()
+	local dark=veil.BackgroundTransparency
+	tipLine.TextTransparency=if departing then math.max(dark,.15) else 1
+	pageCount.TextTransparency=if departing then math.max(dark,.55) else 1
+	if departing then
+		local total=412
+		pageCount.Text=("기록을 펼치는 중  (%d/%d)"):format(math.min(total,math.floor((os.clock()-departAt)/3.2*total)),total)
+	end
+end)
 local function sweep()
 	for i=1,4 do
 		task.delay(.35+i*.55,function()
@@ -1357,6 +1379,8 @@ signal.OnClientEvent:Connect(function(kind,a,b,c,d,e,f,g,h,i)
 		queuePanel.Visible=false
 		board.Visible=false
 		cue(.5,.6)
+		departAt=os.clock()
+		tipLine.Text="- "..tips[math.random(#tips)]
 		TweenService:Create(veil,TweenInfo.new(.9),{BackgroundTransparency=0}):Play()
 		sweep()
 		task.delay(6,function()

@@ -276,7 +276,8 @@ task.spawn(function()
 					local s=sessions[p]
 					s.gate,s.leaving=nil,true
 					signal:FireClient(p,"depart",n)
-					task.delay(1.1,function()
+					-- The dark lasts long enough to read the tip shown on it.
+					task.delay(3.4,function()
 						s.leaving=nil
 						if sessions[p]==s and s.chapter==0 then enter(p,s,n) end
 					end)
